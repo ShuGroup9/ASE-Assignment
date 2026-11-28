@@ -29,7 +29,7 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
       <AppShell productName="EngageTrack 2.0" homeHref="/dashboard" actions={<SignOutButton />}>
         {children}
       </AppShell>
-      <SessionTimeoutDialog idleTimeoutMinutes={20 / 60} warningSeconds={10}/>
+      <SessionTimeoutDialog />
     </RootDocument>
   );
 }
