@@ -4,5 +4,6 @@
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Slice1
  */
+"use client";
 
 export {};

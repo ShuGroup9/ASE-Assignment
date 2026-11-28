@@ -1,1 +1,5 @@
 
+/* Sign-in / reset-password column; matches the narrow form in the UI-S1 mockups. */
+.auth-panel {
+  max-width: 34rem;
+}

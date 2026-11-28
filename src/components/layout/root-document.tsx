@@ -8,8 +8,9 @@
 
 import React from "react";
 import { headers } from "next/headers";
-import "bootstrap/dist/css/bootstrap.min.css";
 import "@/app/globals.css";
+import "bootstrap/dist/css/bootstrap.min.css";
+import BootstrapClient from "./bootstrap-client";
 import { themeScript } from "./theme";
 
 export default async function RootDocument({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -22,7 +23,10 @@ export default async function RootDocument({ children }: Readonly<{ children: Re
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <BootstrapClient />
+        {children}
+      </body>
     </html>
   );
 }

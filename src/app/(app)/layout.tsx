@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import React from "react";
 import AppShell from "@/components/layout/app-shell";
 import RootDocument from "@/components/layout/root-document";
+import SignOutButton from "@/components/auth/SignOutButton";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,8 @@ export const metadata: Metadata = {
 export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <RootDocument>
-      <AppShell productName="EngageTrack 2.0" homeHref="/dashboard">
+      {/* TODO(auth): pass the session's CSRF token. */}
+      <AppShell productName="EngageTrack 2.0" homeHref="/dashboard" actions={<SignOutButton />}>
         {children}
       </AppShell>
     </RootDocument>

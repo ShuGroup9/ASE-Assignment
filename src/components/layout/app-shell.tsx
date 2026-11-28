@@ -147,7 +147,7 @@ export function AppShell({
                   {actions}
                   <button
                     type="button"
-                    className="btn-icon"
+                    className="btn-icon btn-sm"
                     aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
                     aria-pressed={isDark}
                     onClick={toggleTheme}
