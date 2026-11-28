@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import React from "react";
 import AppShell from "@/components/layout/app-shell";
 import RootDocument from "@/components/layout/root-document";
+import SessionTimeoutDialog from "@/components/auth/SessionTimeoutDialog";
 import SignOutButton from "@/components/auth/SignOutButton";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +25,11 @@ export const metadata: Metadata = {
 export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <RootDocument>
-      {/* TODO(auth): pass the session's CSRF token. */}
+      {/* TODO(auth): pass the session's CSRF token to SignOutButton and SessionTimeoutDialog. */}
       <AppShell productName="EngageTrack 2.0" homeHref="/dashboard" actions={<SignOutButton />}>
         {children}
       </AppShell>
+      <SessionTimeoutDialog idleTimeoutMinutes={20 / 60} warningSeconds={10}/>
     </RootDocument>
   );
 }
