@@ -1,10 +1,10 @@
 "use client";
-import{useState} from "react";
+"use client";
 
-
-import { getAlertLevel } from "../../../lib/s2/alert-service";
-import { mockActivity } from "../../../lib/s2/mock-activity";
-import AlertRuleConfiguration from "../../../components/s2/AlertRuleConfiguration";
+import { useState } from "react";
+import { getAlertLevel } from "@/lib/s2/alert-service";
+import { mockActivity } from "@/lib/s2/mock-activity";
+import AlertRuleConfiguration from "@/components/s2/AlertRuleConfiguration";
 export default function ActivityPage() {
   const [redThreshold, setRedThreshold] = useState(10);
   const [greenThreshold, setGreenThreshold] = useState(20);
