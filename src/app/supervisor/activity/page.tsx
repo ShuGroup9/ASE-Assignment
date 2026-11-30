@@ -1,21 +1,19 @@
 "use client";
-"use client";
 
 import { useState } from "react";
 import { getAlertLevel } from "@/lib/s2/alert-service";
 import { mockActivity } from "@/lib/s2/mock-activity";
 import AlertRuleConfiguration from "@/components/s2/AlertRuleConfiguration";
+
 export default function ActivityPage() {
   const [redThreshold, setRedThreshold] = useState(10);
   const [greenThreshold, setGreenThreshold] = useState(20);
   const [showConfig, setShowConfig] = useState(false);
   
-  
   return (
     <main className="container mt-5">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Student Activity</h1>
-
         <button className="btn btn-outline-secondary"onClick={() => setShowConfig(true)}>⚙️ Configure Alerts</button>
       </div>
 
@@ -32,6 +30,7 @@ export default function ActivityPage() {
         onCancel ={() =>setShowConfig(false)}
         />
       )}
+      
       <table className="table table-striped table-bordered">
         <thead>
           <tr>
@@ -42,7 +41,6 @@ export default function ActivityPage() {
             <th>Activity Level</th>
           </tr>
         </thead>
-
         <tbody>
           {mockActivity.map((student) => {
             const level = getAlertLevel(
