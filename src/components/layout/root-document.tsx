@@ -1,3 +1,5 @@
+// noinspection HtmlRequiredTitleElement
+
 /**
  * @file src/components/layout/root-document.tsx
  * @description Shared <html>/<body> document for every root layout ((public), (app), (internal)/admin).
