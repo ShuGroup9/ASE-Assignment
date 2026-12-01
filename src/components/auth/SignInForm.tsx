@@ -112,7 +112,7 @@ export function SignInForm({ notice }: SignInFormProps) {
         </div>
       ) : null}
 
-      <form method="post" className="d-grid gap-3" onSubmit={onSubmit} aria-busy={submitting}>
+      <form method="post" data-csrf="json-fetch" className="d-grid gap-3" onSubmit={onSubmit} aria-busy={submitting}>
         <div className="form-field">
           <label className="form-label" htmlFor={`${id}-email`}>Email address</label>
           <input
