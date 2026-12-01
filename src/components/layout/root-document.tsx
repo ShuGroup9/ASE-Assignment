@@ -22,6 +22,7 @@ export default async function RootDocument({ children }: Readonly<{ children: Re
   return (
     // The theme script changes data-bs-theme before React hydrates.
     <html lang="en-GB" suppressHydrationWarning>
+      {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
