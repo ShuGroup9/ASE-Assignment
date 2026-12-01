@@ -1,6 +1,6 @@
 /**
  * @file tests/component/layout/app-shell.test.tsx
- * @description AppShell: brand, skip link and landmarks, active nav link, actions/footer slots, drawer open/close and theme toggle.
+ * @description AppShell; brand, skip link and landmarks, active nav link, actions/footer slots, drawer open/close and theme toggle.
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Shared
  */

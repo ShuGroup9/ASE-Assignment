@@ -35,7 +35,7 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-// The theme attribute is set before hydration by the inline script in src/app/layout.tsx,
+// The theme attribute is set before hydration by the inline script in root-document.tsx,
 // so the DOM is the source of truth and React subscribes to it.
 const subscribeToTheme = (onChange: () => void) => {
   const observer = new MutationObserver(onChange);
@@ -147,7 +147,7 @@ export function AppShell({
                   {actions}
                   <button
                     type="button"
-                    className="btn-icon"
+                    className="btn-icon btn-sm"
                     aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
                     aria-pressed={isDark}
                     onClick={toggleTheme}
