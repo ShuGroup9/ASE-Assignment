@@ -1,1 +1,30 @@
 
+/* Sign-in / reset-password column; matches the narrow form in the UI-S1 mockups. */
+.auth-panel {
+  max-width: 34rem;
+}
+
+/* Filter row for UI-S1-04 and UI-S1-05 */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+.filter-bar > .filter-grow {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.filter-bar > .filter-select {
+  flex: 0 1 13rem;
+}
+.filter-bar > .filter-date {
+  flex: 0 1 10rem;
+}
+@media (max-width: 768px) {
+  .filter-bar > *,
+  .filter-bar > .filter-select,
+  .filter-bar > .filter-date {
+    flex: 1 1 100%;
+  }
+}
