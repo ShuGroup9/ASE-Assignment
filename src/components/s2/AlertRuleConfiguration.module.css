@@ -1,0 +1,73 @@
+.configPanel{
+    position:absolute;
+    top:calc(100% + 8px);
+    left:220px;
+    width:350px;
+    max-width:calc(100vw - 32px);
+    max-height:75dvh;
+    overflow-y:auto;
+    margin:0;
+    border-radius:12px;
+    background-color:var(--bs-card-bg, #ffffff);
+    color:var(--bs-body-color);
+    font-size:0.8rem;
+    z-index:1000;
+}
+
+.configRow{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    align-items:center;
+    gap:8px;
+    margin-bottom:6px;
+}
+
+.configRow input{
+    width:100%;
+    min-width:0;
+    min-height:30px;
+    padding:4px 8px;
+    font-size:0.8rem;
+}
+
+.rulePreview{
+    background:var(--bs-tertiary-bg,#f5f5f5);
+    border:1px solid var(--bs-border-color);
+    border-radius:5px;
+    padding:8px;
+    font-size:0.8rem;
+}
+
+.rulePreview p{
+    margin-bottom:3px;
+    line-height:1.4;
+}
+
+@media(max-width:1199px){
+    .configPanel{
+        position:static;
+        width:100%;
+        max-width:350px;
+        max-height:none;
+        overflow-y:visible;
+        margin:8px auto;
+    }
+}
+
+@media(max-width:575px){
+    .configPanel{
+        max-width:100%;
+    }
+
+    .configRow{
+        grid-template-columns:1fr 1fr;
+        gap:6px;
+    }
+}
+
+@media(max-width:360px){
+    .configRow{
+        grid-template-columns:1fr;
+        gap:4px;
+    }
+}
