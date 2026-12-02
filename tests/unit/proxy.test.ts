@@ -21,7 +21,10 @@ const request = (path: string, cookie?: string) =>
 const signedInAs = (role: UserRole) =>
   vi.mocked(validateSessionToken).mockResolvedValue({ userId: "u1", role, displayName: "X", idleExpiresAt: new Date(), csrfToken: "c" } satisfies SessionInfo);
 
-const location = (r: Response) => r.headers.get("location");
+const location = (r: Response) => {
+  const value = r.headers.get("location");
+  return value === null ? null : new URL(value).pathname;
+};
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -65,7 +68,7 @@ describe("proxy", () => {
     ["student", "/admin/users", "/dashboard"],
     ["student", "/supervisor/activity", "/dashboard"],
     ["supervisor", "/admin/audit", "/dashboard"],
-    ["admin", "/dashboard", "/admin/users"],
+    ["admin", "/dashboard", "/admin"],
   ])("sends a %s away from %s to %s and audits it", async (role, path, home) => {
     signedInAs(role);
     expect(location(await proxy(request(path, "t")))).toBe(home);

@@ -11,8 +11,7 @@ import { record } from "@/lib/auth/audit";
 import { homeFor, isPublicPath, rolesForPath, SESSION_COOKIE } from "@/lib/auth/config";
 import { validateSessionToken } from "@/lib/auth/session";
 
-// Relative Location
-const redirectTo = (location: string) => new NextResponse(null, { status: 307, headers: { Location: location } });
+const redirectTo = (request: NextRequest, path: string) => NextResponse.redirect(new URL(path, request.url));
 
 /**
  * Per-request Content-Security-Policy.
@@ -55,14 +54,14 @@ async function checkAccess(request: NextRequest, pathname: string): Promise<Next
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await validateSessionToken(token, true) : null;
   if (!session) {
-    const response = redirectTo("/sign-in");
+    const response = redirectTo(request, "/sign-in");
     if (token) response.cookies.delete({ name: SESSION_COOKIE, path: "/", secure: true, httpOnly: true, sameSite: "lax" });
     return response;
   }
 
   if (!rolesForPath(pathname).includes(session.role)) {
     await record({ action: "ACCESS", targetType: "page", targetId: pathname, outcome: "denied" }, session);
-    return redirectTo(homeFor(session.role));
+    return redirectTo(request, homeFor(session.role));
   }
   return undefined;
 }
