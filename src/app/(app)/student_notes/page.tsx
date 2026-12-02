@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -9,6 +8,7 @@ type Note = {
     category: string
     description: string
     date: string
+    updatedAt: string | null
 }
 
 type FollowUpReply = {
@@ -30,7 +30,7 @@ type FollowUp = {
 export default function Page() {
     const [notes, setNotes] = useState<Note[]>([])
     const [title, setTitle] = useState("")
-    const [category, setCategory] = useState("Other")
+    const [category, setCategory] = useState("Documentation")
     const [description, setDescription] = useState("")
     const [editingId, setEditingId] = useState<number | null>(null)
 
@@ -42,29 +42,40 @@ export default function Page() {
 
         if (!title.trim() || !description.trim()) return
 
+        const currentDateTime = new Date().toLocaleString("en-GB", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+        })
+
         if (editingId !== null) {
-            setNotes(notes.map(note =>
-                note.id === editingId
-                    ? { ...note, title, category, description }
+            setNotes(previous => previous.map(note =>
+                note.id === editingId && (
+                    note.title !== title ||
+                    note.category !== category ||
+                    note.description !== description
+                )
+                    ? { ...note, title, category, description, updatedAt: currentDateTime }
                     : note
             ))
-            setEditingId(null)
         } else {
-            setNotes([
-                ...notes,
+            setNotes(previous => [
+                ...previous,
                 {
                     id: Date.now(),
                     title,
                     category,
                     description,
-                    date: new Date().toLocaleDateString("en-GB")
+                    date: currentDateTime,
+                    updatedAt: null
                 }
             ])
         }
 
-        setTitle("")
-        setCategory("Other")
-        setDescription("")
+        cancelEdit()
     }
 
     function editNote(note: Note) {
@@ -87,7 +98,7 @@ export default function Page() {
     function cancelEdit() {
         setEditingId(null)
         setTitle("")
-        setCategory("Other")
+        setCategory("Documentation")
         setDescription("")
     }
 
@@ -188,7 +199,6 @@ export default function Page() {
                                     value={category}
                                     onChange={e => setCategory(e.target.value)}
                                 >
-                                    <option>Other</option>
                                     <option>Documentation</option>
                                     <option>Meeting</option>
                                     <option>Research</option>
@@ -285,9 +295,26 @@ export default function Page() {
                                                     </h5>
                                                 </div>
 
-                                                <small className="text-secondary">
-                                                    {note.date}
-                                                </small>
+                                                <div className="text-end">
+                                                    <small className="text-secondary d-block">
+                                                        Created: {note.date}
+                                                    </small>
+
+                                                    {note.updatedAt !== null ? (
+                                                        <>
+                                                            <span className="badge bg-warning text-dark mt-1">
+                                                                Edited
+                                                            </span>
+                                                            <small className="text-secondary d-block mt-1">
+                                                                Last edited: {note.updatedAt}
+                                                            </small>
+                                                        </>
+                                                    ) : (
+                                                        <span className="badge bg-secondary mt-1">
+                                                            Not edited
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             <p className="text-secondary mt-2">
