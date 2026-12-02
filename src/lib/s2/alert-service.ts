@@ -22,8 +22,40 @@ export function generateAlerts(
   redThreshold: number,
   greenThreshold: number,
   existingAlerts:SupervisorAlert[]=[]
+  
 ): SupervisorAlert[] {
-  const alerts: SupervisorAlert[] = [...existingAlerts];
+    const alerts: SupervisorAlert[] = existingAlerts.map((alert) => {
+    if (alert.status === "Resolved") {
+      return alert;
+    }
+
+    const student = mockActivity.find(
+      (student) =>
+        student.studentId === alert.studentId &&
+        student.projectId === alert.projectId
+    );
+
+    if (!student) {
+      return alert;
+    }
+
+    const currentLevel = getAlertLevel(
+      student.commits,
+      redThreshold,
+      greenThreshold
+    );
+
+    if (currentLevel !== alert.severity) {
+      return { ...alert, status: "Resolved" };
+    }
+
+    const threshold =
+      currentLevel === "Red" ? redThreshold : greenThreshold;
+
+    return {
+      ...alert,recordedActivity: student.commits,threshold,triggerCondition: `Fewer than ${threshold} commits in 7 days`,
+    };
+  });
 
   for (const student of mockActivity) {
     const level = getAlertLevel(
