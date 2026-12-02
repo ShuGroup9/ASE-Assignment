@@ -1,0 +1,143 @@
+.notificationLayout {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 8px);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    z-index: 1000;
+}
+
+.notificationPanel {
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    max-height: 70dvh;
+    overflow-y: auto;
+    border-radius: 12px;
+    flex-shrink: 0;
+}
+
+.notificationItem {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 8px;
+    border: 1px solid;
+    border-radius: 5px;
+}
+
+.red {
+    background-color: #f8d7da;
+    border-color: #ee9ca5;
+    color: #842029;
+}
+
+.amber {
+    background-color: #fff3cd;
+    border-color: #ffda6a;
+    color: #664d03;
+}
+
+.green {
+    background-color: #d1e7dd;
+    border-color: #85c5a8;
+    color: #0f5132;
+}
+
+.notificationMessage {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.iconButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: inherit;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.iconButton:hover {
+    background-color: rgba(128, 128, 128, 0.12);
+    border-radius: 4px;
+}
+
+.iconButton:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.alertDetails {
+    width: 230px;
+    flex-shrink: 0;
+    padding: 8px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 8px;
+    background-color: var(--bs-card-bg, #ffffff);
+    color: var(--bs-body-color);
+    font-size: 0.8rem;
+    opacity: 1;
+}
+
+.detailsHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+.detailsHeader strong {
+    flex: 1;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.detailsContent {
+    background-color: var(--bs-tertiary-bg, #f5f5f5);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 5px;
+    padding: 8px;
+}
+
+.detailsContent p {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+@media (max-width: 1199px) {
+    .notificationLayout {
+        position: static;
+        flex-direction: column;
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .notificationPanel {
+        width: 100%;
+        max-width: 100%;
+        max-height: none;
+    }
+
+    .notificationWrapper {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .alertDetails {
+        width: 230px;
+        max-width: 100%;
+        align-self: center;
+    }
+}

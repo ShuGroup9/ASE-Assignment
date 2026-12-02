@@ -37,7 +37,7 @@ Keep your branch current with `git pull --rebase origin develop` (or the **Updat
 
 <optional footer, e.g. Closes #12 or BREAKING CHANGE: ...>
 ```
-
+ 
 | Type       | Use for                                        |
 |------------|------------------------------------------------|
 | `feat`     | A new feature                                  |
