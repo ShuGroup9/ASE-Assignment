@@ -1,0 +1,43 @@
+/**
+ * @file src/lib/auth/purge-expired.ts
+ * @description Housekeeping; deletes expired/revoked sessions, old login attempts and used/expired reset tokens.
+ * @owner Kuba Gorski (@gitbob2000)
+ * @slice Slice1
+ */
+
+import "server-only";
+import { and, isNotNull, lt, or } from "drizzle-orm";
+import { db, type Database } from "@/db/client";
+import { loginAttempt, passwordResetToken } from "@/db/auth/schema";
+import { session } from "@/db/session/schema";
+
+const DAY_MS = 86400000;
+
+export interface PurgeResult {
+  sessions: number;
+  attempts: number;
+  resetTokens: number;
+}
+
+/** Tests pass their own clients; the app uses the shared ones. */
+export async function purgeExpired(
+  now = new Date(),
+  dbs: { auth: Database<"auth">; session: Database<"session"> } = { auth: db("auth"), session: db("session") },
+): Promise<PurgeResult> {
+  const dayAgo = new Date(now.getTime() - DAY_MS);
+
+  const [sessions, attempts, resetTokens] = await Promise.all([
+    // Expired, or revoked more than a day ago.
+    dbs.session
+      .delete(session)
+      .where(or(lt(session.expiresAt, now), and(isNotNull(session.revokedAt), lt(session.revokedAt, dayAgo))))
+      .returning({ id: session.idHash }),
+    dbs.auth.delete(loginAttempt).where(lt(loginAttempt.attemptedAt, dayAgo)).returning({ id: loginAttempt.id }),
+    dbs.auth
+      .delete(passwordResetToken)
+      .where(or(isNotNull(passwordResetToken.usedAt), lt(passwordResetToken.expiresAt, now)))
+      .returning({ id: passwordResetToken.id }),
+  ]);
+
+  return { sessions: sessions.length, attempts: attempts.length, resetTokens: resetTokens.length };
+}
