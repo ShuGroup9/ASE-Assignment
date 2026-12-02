@@ -5,24 +5,11 @@
  * @slice Shared
  */
 
-import Link from "next/link";
+import ErrorView, { type ErrorHomeProps } from "./error-view";
 
-export interface NotFoundViewProps {
-  /** Home page of the route group the visitor is in. */
-  homeHref: string;
-  /** Button text */
-  homeLabel: string;
-}
-
-export function NotFoundView({ homeHref, homeLabel }: NotFoundViewProps) {
+export function NotFoundView(props: ErrorHomeProps) {
   return (
-    <>
-      <h1 className="mb-3">Page not found</h1>
-      <p className="mb-4">The page you are looking for does not exist or has moved.</p>
-      <Link href={homeHref} className="btn-solid theme-primary">
-        {homeLabel}
-      </Link>
-    </>
+    <ErrorView title="Page not found" message="The page you are looking for does not exist or has moved." {...props} />
   );
 }
 
