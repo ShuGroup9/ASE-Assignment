@@ -170,8 +170,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       bootstrap:
-        specifier: 6.0.0-alpha.1
-        version: 6.0.0-alpha.1(@floating-ui/dom@1.8.0)(vanilla-calendar-pro@3.4.0)
+        specifier: 6.0.0-alpha.2
+        version: 6.0.0-alpha.2(@floating-ui/dom@1.8.0)(vanilla-calendar-pro@3.4.0)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
@@ -2028,10 +2028,10 @@ packages:
   bl@4.1.0:
     resolution: {integrity: sha512-1W07cM9gS6DcLperZfFSj+bWLtaPGSOHWhPiGzXmvVJbRLdG82sH/Kn8EtW1VqWVA54AKf2h5k5BbnIbwF3h6w==}
 
-  bootstrap@6.0.0-alpha.1:
-    resolution: {integrity: sha512-snAWSjKDVdQAyPOtR69Upy247tZq13gw86SMDMZS4wNfBXGNdzbHdIP6GAyaAVJwTX4LjWowY8YYaJkSDv2wGQ==}
+  bootstrap@6.0.0-alpha.2:
+    resolution: {integrity: sha512-AX+LxV8OVqkCOyXGnShIUYLupJ7TSjXwzPUM//xt3YaR01xQoQWXfFNfWFo3rjIuDdTqeZC3k0dXKkf/i6X03A==}
     peerDependencies:
-      '@floating-ui/dom': ^1.7.6
+      '@floating-ui/dom': ^1.8.0
       vanilla-calendar-pro: ^3.4.0
 
   brace-expansion@1.1.22:
@@ -5565,7 +5565,7 @@ snapshots:
       inherits: 2.0.4
       readable-stream: 3.6.2
 
-  bootstrap@6.0.0-alpha.1(@floating-ui/dom@1.8.0)(vanilla-calendar-pro@3.4.0):
+  bootstrap@6.0.0-alpha.2(@floating-ui/dom@1.8.0)(vanilla-calendar-pro@3.4.0):
     dependencies:
       '@floating-ui/dom': 1.8.0
       vanilla-calendar-pro: 3.4.0
