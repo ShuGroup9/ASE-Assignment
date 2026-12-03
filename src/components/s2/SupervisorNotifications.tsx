@@ -28,7 +28,7 @@ export default function SupervisorNotifcations({
 
     return (
         <div className={`position-relative ${styles.notificationWrapper}`}>
-            <button type="button" className ="btn btn-outline-secondary" onClick={()=>{
+            <button type="button" className ="btn btn-outline-secondary activity-button" onClick={()=>{
                 if(!isOpen){
                     onOpen();
                 }

@@ -3,7 +3,7 @@ export type AlertSeverity ="Red"|"Amber";
 
 export interface SupervisorAlert{
     id:string;
-    studentId:number;
+    studentId: string;
     studentName:string;
     projectId:number;
     severity:AlertSeverity;
