@@ -30,9 +30,7 @@ export default function AlertRuleConfiguration({
   return (
   <div className={`card shadow ${styles.configPanel}`}>
     <div className ="card-body p-3">
-      <h6 className ="text-center mb-2">Alert Rule Configuration</h6>
-      <hr className ="my-2"/>
-      <h6 className="text-secondary small">Alert Condition</h6>
+      <h6 className="text-secondary ">Alert Condition</h6>
       <p className ="text-secondary small mb-3">Define when the alerts should be triggered based on student activity</p>
       <div className ={styles.configRow}>
         <label htmlFor="redThreshold" className ="form-label mb-0">Red Threshold</label>

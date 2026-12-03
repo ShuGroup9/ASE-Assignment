@@ -28,3 +28,9 @@
     flex: 1 1 100%;
   }
 }
+@media(max-width:575px){
+    .activity-button{
+        width:200px;
+        max-width:100%;
+    }
+}
