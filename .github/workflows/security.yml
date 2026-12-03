@@ -59,7 +59,7 @@ jobs:
           docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" -v "$PWD/infra/zap:/zap/cfg:ro" \
             zaproxy/zap-stable:2.17.0 zap-baseline.py -t https://localhost:8443 \
             -c /zap/cfg/rules.tsv -J zap.json -r zap.html -I \
-            -z "-config rules.csrf.ignore.attname=data-csrf -config rules.csrf.ignore.attvalue=json-fetch"
+            -z "-config rules.csrf.ignorelist=sign-in-form,reset-password-form"
           node -e '
             const r = require("./reports/zap.json");
             const alerts = (r.site || []).flatMap((s) => s.alerts || []);

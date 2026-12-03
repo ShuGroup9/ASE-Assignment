@@ -31,10 +31,11 @@ afterEach(() => {
 });
 
 describe("proxy", () => {
-  it.each(["/", "/sign-in", "/reset-password/some-token"])("lets anyone open %s without a lookup", async (path) => {
+  it.each(["/", "/sign-in", "/reset-password/some-token", "/robots.txt", "/sitemap.xml"])("lets anyone open %s without a lookup", async (path) => {
     const response = await proxy(request(path));
     expect(location(response)).toBeNull();
     expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(response.headers.get("content-security-policy")).toContain("worker-src 'none'");
     expect(validateSessionToken).not.toHaveBeenCalled();
   });
 

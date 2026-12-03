@@ -117,7 +117,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         </div>
       ) : null}
 
-      <form method="post" data-csrf="json-fetch" className="d-grid gap-3" onSubmit={onSubmit} noValidate aria-busy={submitting}>
+      <form id="reset-password-form" method="post" className="d-grid gap-3" onSubmit={onSubmit} noValidate aria-busy={submitting}>
         <div className="form-field">
           <label className="form-label" htmlFor={`${id}-password`}>New password</label>
           <input
