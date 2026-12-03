@@ -195,7 +195,7 @@ export default function Page() {
 
                                 <select
                                     id="noteCategory"
-                                    className="form-select"
+                                    className="form-control"
                                     value={category}
                                     onChange={e => setCategory(e.target.value)}
                                 >
