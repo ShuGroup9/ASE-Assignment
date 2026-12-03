@@ -1,16 +1,16 @@
 /**
  * @file src/components/layout/app-shell.tsx
- * @description App chrome: skip link, top navbar (brand, nav links with aria-current, actions slot, theme toggle),
+ * @description App chrome; skip link, top navbar (brand, nav links with aria-current, actions slot, theme toggle),
  *              a drawer for small screens, and the <main> landmark that wraps every page.
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Shared
  */
 "use client";
 
-import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { THEME_ATTRIBUTE, THEME_STORAGE_KEY, type Theme } from "./theme";
+import { applyMissingTheme, THEME_ATTRIBUTE, THEME_STORAGE_KEY, type Theme } from "./theme";
 
 export interface AppNavLink {
   href: string;
@@ -64,6 +64,7 @@ export function AppShell({
   const drawerId = useId();
   const drawerTitleId = `${drawerId}-title`;
 
+  useLayoutEffect(applyMissingTheme, []);
   const isDark = useSyncExternalStore(subscribeToTheme, getIsDark, getServerIsDark);
 
   const toggleTheme = () => {

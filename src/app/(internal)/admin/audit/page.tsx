@@ -6,22 +6,20 @@
  */
 
 import type { Metadata } from "next";
-import AuditLogTable, { type AuditLogRow } from "@/components/auth/AuditLogTable";
+import AuditLogTable from "@/components/auth/AuditLogTable";
+import { queryAudit, record } from "@/lib/auth/audit";
+import { AUDIT_ACTIONS } from "@/lib/auth/config";
+import { requirePageSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Audit log" };
 
 const PAGE_SIZE = 50;
 
-// TODO(auth): add the actual audit action names.
-const AUDIT_ACTIONS = [
-  "SIGN_IN",
-  "SIGN_OUT"
-] as const;
-
 const first = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 const isoDate = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : "");
 
 export default async function AdminAuditPage({ searchParams }: PageProps<"/admin/audit">) {
+  const actor = await requirePageSession();
   const params = await searchParams;
   const action = first(params.action);
   const filters = {
@@ -33,9 +31,8 @@ export default async function AdminAuditPage({ searchParams }: PageProps<"/admin
   const requested = Number.parseInt(first(params.page), 10);
   const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
 
-  // TODO(auth): require an admin session and load this page of entries (newest first) plus the total count.
-  const entries: AuditLogRow[] = [];
-  const total = 0;
+  const { rows: entries, total } = await queryAudit({ ...filters, page, pageSize: PAGE_SIZE });
+  await record({ action: "AUDIT_VIEW", targetType: "audit_log", outcome: "success" }, actor);
 
   return (
     <AuditLogTable

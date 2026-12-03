@@ -12,6 +12,7 @@ import AppShell from "@/components/layout/app-shell";
 import RootDocument from "@/components/layout/root-document";
 import SessionTimeoutDialog from "@/components/auth/SessionTimeoutDialog";
 import SignOutButton from "@/components/auth/SignOutButton";
+import { requirePageSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +23,14 @@ export const metadata: Metadata = {
   description: "Service for education sector; tracking individual contributions to a group software projects.",
 };
 
-export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { csrfToken } = await requirePageSession();
   return (
     <RootDocument>
-      {/* TODO(auth): pass the session's CSRF token to SignOutButton and SessionTimeoutDialog. */}
-      <AppShell productName="EngageTrack 2.0" homeHref="/dashboard" actions={<SignOutButton />}>
+      <AppShell productName="EngageTrack 2.0" homeHref="/dashboard" actions={<SignOutButton csrfToken={csrfToken} />}>
         {children}
       </AppShell>
-      <SessionTimeoutDialog />
+      <SessionTimeoutDialog csrfToken={csrfToken} />
     </RootDocument>
   );
 }

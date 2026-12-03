@@ -1,6 +1,6 @@
 /**
  * @file tests/component/app/auth-pages.test.tsx
- * @description Auth route pages: how /sign-in, /reset-password/[token], /admin/users and /admin/audit
+ * @description Auth route pages; how /sign-in, /reset-password/[token], /admin/users and /admin/audit
  *              turn URL params into component props (allow-listing, trimming, length limits).
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Slice1
@@ -12,8 +12,23 @@ import SignInPage, { metadata as signInMetadata } from "@/app/(public)/sign-in/p
 import ResetPasswordPage, { metadata as resetMetadata } from "@/app/(public)/reset-password/[token]/page";
 import AdminUsersPage from "@/app/(internal)/admin/users/page";
 import AdminAuditPage from "@/app/(internal)/admin/audit/page";
+import { AUDIT_ACTIONS } from "@/lib/auth/config";
+import { peekSession, requirePageSession, type SessionInfo } from "@/lib/auth/session";
+import { listUsers } from "@/lib/auth/admin";
+import { queryAudit } from "@/lib/auth/audit";
 
-vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: vi.fn(), redirect: vi.fn() }));
+vi.mock("@/lib/auth/session", () => ({ peekSession: vi.fn(), requirePageSession: vi.fn() }));
+vi.mock("@/lib/auth/admin", () => ({ listUsers: vi.fn() }));
+vi.mock("@/lib/auth/audit", () => ({ queryAudit: vi.fn(), record: vi.fn() }));
+
+const admin: SessionInfo = {
+  userId: "00000000-0000-4000-8000-000000000201",
+  role: "admin",
+  displayName: "Site Admin",
+  idleExpiresAt: new Date(),
+  csrfToken: "csrf",
+};
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const withSearch = (searchParams: SearchParams) => ({
@@ -23,6 +38,10 @@ const withSearch = (searchParams: SearchParams) => ({
 
 beforeEach(() => {
   vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), refresh: vi.fn() } as unknown as ReturnType<typeof useRouter>);
+  vi.mocked(peekSession).mockResolvedValue(null);
+  vi.mocked(requirePageSession).mockResolvedValue(admin);
+  vi.mocked(listUsers).mockResolvedValue({ rows: [], total: 0 });
+  vi.mocked(queryAudit).mockResolvedValue({ rows: [], total: 0 });
 });
 
 afterEach(() => {
@@ -115,7 +134,7 @@ describe("/admin/audit page", () => {
 
   it("offers the known audit actions", async () => {
     render(await AdminAuditPage(withSearch({})));
-    expect(within(action()).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "SIGN_IN", "SIGN_OUT"]);
+    expect(within(action()).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", ...AUDIT_ACTIONS]);
   });
 
   it("keeps valid filters, trimming the user", async () => {
@@ -149,7 +168,7 @@ describe("/admin/audit page", () => {
     expect(screen.getByLabelText("To")).toHaveValue("");
   });
 
-  it("shows the empty state until audit entries are loaded", async () => {
+  it("shows the empty state when there are no audit entries", async () => {
     render(await AdminAuditPage(withSearch({ page: "3" })));
     expect(screen.getByText("Showing 0 entries")).toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
