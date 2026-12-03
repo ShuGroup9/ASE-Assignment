@@ -1,6 +1,7 @@
 import "server-only";
 import { getDemoSupervisorId } from "@/lib/s2/demo-supervisor";
 import { getSupervisorTeams } from "@/lib/s2/team-repository";
+import { getTeamActivity } from "@/lib/s2/activity-repository";
 
 export async function getSupervisorDashboardData() {
   const supervisorId = getDemoSupervisorId();
@@ -19,8 +20,17 @@ export async function getSupervisorDashboardData() {
     ).values()
   );
 
+  const teamActivities = await Promise.all(
+    teams.map(async (team) => ({
+      teamId: team.teamId,
+      activity: await getTeamActivity(team.projectId, team.teamId, 7),
+    }))
+  );
+  
+
   return {
     projects,
     teams,
+    teamActivities,
   };
 }
