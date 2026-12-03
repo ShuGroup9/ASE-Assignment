@@ -28,3 +28,16 @@
     flex: 1 1 100%;
   }
 }
+
+/* Card that acts as one large link (admin homepage); the link inside uses .stretched-link. */
+.card-action:hover {
+  border-color: var(--bs-primary-base);
+  background-color: var(--bs-bg-1);
+}
+.card-action:has(a:focus-visible) {
+  outline: 2px solid var(--bs-primary-base);
+  outline-offset: 2px;
+}
+.card-action a:focus-visible {
+  outline: 0;
+}
