@@ -6,14 +6,18 @@
  */
 
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import SignInForm, { type SignInNotice } from "@/components/auth/SignInForm";
+import { homeFor } from "@/lib/auth/config";
+import { peekSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 const NOTICES: readonly SignInNotice[] = ["signed-out", "timed-out", "password-reset"];
 
-// TODO(auth): redirect to the user's home page when a valid session already exists.
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+  const session = await peekSession();
+  if (session) redirect(homeFor(session.role));
   const { notice } = await searchParams;
   const value = typeof notice === "string" ? notice : undefined;
   const known = NOTICES.find((n) => n === value);

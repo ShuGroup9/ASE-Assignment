@@ -34,7 +34,8 @@
     "db:generate": "tsx db/generate.ts",
     "db:migrate": "tsx --env-file-if-exists=.env.local db/migrate.ts",
     "db:seed:demo": "tsx --env-file-if-exists=.env.local db/seed-demo.ts",
-    "db:seed:engagement": "tsx --env-file-if-exists=.env.local db/seed-engagement.ts"
+    "db:seed:engagement": "tsx --env-file-if-exists=.env.local db/seed-engagement.ts",
+    "auth:purge": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/purge-expired.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
