@@ -29,6 +29,7 @@ export async function proxy(request: NextRequest) {
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
+    "worker-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
