@@ -149,7 +149,7 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
       </form>
 
       <div className="table-responsive table-card">
-        <table className="table align-middle">
+        <table className="table md:table-stacked align-middle">
           <thead>
             <tr>
               <th scope="col">Name</th>
@@ -169,9 +169,9 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
                 const busy = pending?.startsWith(`${user.id}:`) ?? false;
                 return (
                   <tr key={user.id}>
-                    <td>{user.displayName}</td>
-                    <td>{user.email}</td>
-                    <td>
+                    <td data-cell="Name">{user.displayName}</td>
+                    <td data-cell="Email" className="text-break">{user.email}</td>
+                    <td data-cell="Role">
                       <select
                         className="form-control form-control-sm"
                         aria-label={`Role for ${user.displayName}`}
@@ -184,8 +184,8 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
                         ))}
                       </select>
                     </td>
-                    <td>{describeStatus(user)}</td>
-                    <td>
+                    <td data-cell="Status">{describeStatus(user)}</td>
+                    <td data-cell="Actions">
                       <div className="d-flex flex-wrap gap-3">
                         <button
                           type="button"

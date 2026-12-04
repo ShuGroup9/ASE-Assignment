@@ -118,7 +118,7 @@ export function AuditLogTable({
       </p>
 
       <div className="table-responsive table-card mb-4">
-        <table className="table align-middle" aria-describedby="audit-summary">
+        <table className="table md:table-stacked align-middle" aria-describedby="audit-summary">
           <thead>
             <tr>
               <th scope="col">Time (UTC)</th>
@@ -137,14 +137,14 @@ export function AuditLogTable({
             ) : null}
             {entries.map((entry) => (
               <tr key={entry.id}>
-                <td>
+                <td data-cell="Time (UTC)">
                   <time dateTime={entry.occurredAt}>{formatUtc(entry.occurredAt)}</time>
                 </td>
-                <td>{entry.user ?? "-"}</td>
-                <td>{entry.role ? ROLE_LABELS[entry.role] : "-"}</td>
-                <td>{entry.action}</td>
-                <td>{entry.target ?? "-"}</td>
-                <td>
+                <td data-cell="User">{entry.user ?? "-"}</td>
+                <td data-cell="Role">{entry.role ? ROLE_LABELS[entry.role] : "-"}</td>
+                <td data-cell="Action">{entry.action}</td>
+                <td data-cell="Target" className="text-break">{entry.target ?? "-"}</td>
+                <td data-cell="Outcome">
                   <span className="d-inline-flex align-items-center gap-2">
                     {entry.outcome === "success" ? <CheckIcon /> : <CrossIcon />}
                     {OUTCOME_LABELS[entry.outcome]}
