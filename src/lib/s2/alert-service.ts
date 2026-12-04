@@ -21,15 +21,15 @@ export function getAlertLevel(
 export function generateAlerts(
   redThreshold: number,
   greenThreshold: number,
-  existingAlerts:SupervisorAlert[]=[]
-  
+  existingAlerts: SupervisorAlert[] = [],
+  activity = mockActivity
 ): SupervisorAlert[] {
     const alerts: SupervisorAlert[] = existingAlerts.map((alert) => {
     if (alert.status === "Resolved") {
       return alert;
     }
 
-    const student = mockActivity.find(
+    const student = activity.find(
       (student) =>
         student.studentId === alert.studentId &&
         student.projectId === alert.projectId
@@ -57,7 +57,7 @@ export function generateAlerts(
     };
   });
 
-  for (const student of mockActivity) {
+  for (const student of activity) {
     const level = getAlertLevel(
       student.commits,
       redThreshold,

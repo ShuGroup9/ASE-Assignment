@@ -1,104 +1,14 @@
-"use client";
+import ActivityDashboard from "@/components/s2/ActivityDashboard";
+import { getSupervisorDashboardData } from "@/lib/s2/dashboard-service";
 
-import { useState } from "react";
-import { getAlertLevel, generateAlerts } from "@/lib/s2/alert-service";
-import { mockActivity } from "@/lib/s2/mock-activity";
-import AlertRuleConfiguration from "@/components/s2/AlertRuleConfiguration";
-import SupervisorNotifications from "@/components/s2/SupervisorNotifications";
-import type { SupervisorAlert } from "@/lib/s2/alert-types";
-
-export default function ActivityPage() {
-  const [redThreshold, setRedThreshold] = useState(10);
-  const [greenThreshold, setGreenThreshold] = useState(20);
-  const [showConfig, setShowConfig] = useState(false);
-  const [alerts, setAlerts] = useState<SupervisorAlert[]>([]);
+export default async function ActivityPage() {
+  const { projects, teams, teamActivities } = await getSupervisorDashboardData();
 
   return (
-    <main className="container mt-5">
-      <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
-        <h1>Student Activity</h1>
-        <div className="d-flex flex-wrap gap-2 align-items-center">
-          <button
-            className="btn btn-outline-primary"
-            onClick={() => {
-              setShowConfig(false);
-              setAlerts(generateAlerts(redThreshold, greenThreshold, alerts));}}>Evaluate Activity
-          </button>
-
-          <SupervisorNotifications
-            alerts={alerts}
-            onOpen={()=>setShowConfig(false)}
-            onAcknowledge={(id)=>{setAlerts((previous)=>previous.map((alert)=> alert.id === id && alert.status === "Active" ? {...alert, status: "Acknowledged"}: alert));}}/>
-
-          <div className="position-relative">
-            <button className="btn btn-outline-secondary" onClick={()=>setShowConfig(!showConfig)} aria-expanded={showConfig}>Configure Alerts</button>
-
-            {showConfig &&(
-              <AlertRuleConfiguration
-                redThreshold={redThreshold}
-                greenThreshold={greenThreshold}
-                onSave={(red, green)=>{
-                  setRedThreshold(red);
-                  setGreenThreshold(green);
-                  setAlerts(generateAlerts(red, green, alerts));
-                  setShowConfig(false);
-                }}
-                onCancel={()=>setShowConfig(false)}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-
-      <p>View recorded student activity over the last 7 days.</p>
-
-      <div
-  className="table-responsive w-100"
-  tabIndex={0}
-  role="region"
-  aria-label="Student activity table"
->
-  <table
-    className="table table-striped table-bordered align-middle text-nowrap"
-    style={{ minWidth: "600px" }}
-  >
-    <thead>
-      <tr>
-        <th scope="col">Student</th>
-        <th scope="col">Commits</th>
-        <th scope="col">Pull Requests</th>
-        <th scope="col">Trello Cards</th>
-        <th scope="col">Activity Level</th>
-      </tr>
-    </thead>
-    <tbody>
-      {mockActivity.map((student) => {
-        const level = getAlertLevel(
-          student.commits,
-          redThreshold,
-          greenThreshold
-        );
-
-        return (
-          <tr key={student.studentId}>
-            <th scope="row">{student.studentName}</th>
-            <td>{student.commits}</td>
-            <td>{student.pullRequests}</td>
-            <td>{student.trelloCards}</td>
-            <td>
-              <span className={`badge ${level === "Red" ? "bg-danger": level === "Amber"? "bg-warning text-dark": "bg-success"}`}>
-                {level}
-              </span>
-            </td>
-          </tr>
-        );
-      })}
-    </tbody>
-  </table>
-</div>
-<p className="small text-secondary d-md-none">
-  Swipe horizontally to view all columns.
-</p>
-    </main>
+    <ActivityDashboard
+      projects={projects}
+      teams={teams}
+      teamActivities={teamActivities}
+    />
   );
 }
