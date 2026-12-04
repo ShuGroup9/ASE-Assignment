@@ -7,6 +7,7 @@ import AlertRuleConfiguration from "@/components/s2/AlertRuleConfiguration";
 import SupervisorNotifications from "@/components/s2/SupervisorNotifications";
 import type { SupervisorAlert } from "@/lib/s2/alert-types";
 import styles from "@/components/s2/ActivityDashboard.module.css";
+import { saveAlertConfiguration } from "@/lib/s2/alert-actions";
 
 interface ActivityDashboardProps {
   projects: {
@@ -29,25 +30,38 @@ interface ActivityDashboardProps {
       trelloCards: number;
     }[];
   }[];
+  projectRules: {
+    projectId: number;
+    rule: {
+      redThreshold: number;
+      greenThreshold: number;
+      timeWindowDays: number;
+    } | null;
+  }[];
 }
 
 export default function ActivityDashboard({
   projects,
   teams,
   teamActivities,
+  projectRules,
 }: ActivityDashboardProps) {
-  const [redThreshold, setRedThreshold] = useState(10);
-  const [greenThreshold, setGreenThreshold] = useState(20);
   const [showConfig, setShowConfig] = useState(false);
   const [alerts, setAlerts] = useState<SupervisorAlert[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
     projects[0]?.projectId ?? null
   );
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const selectedRule = projectRules.find(
+    (project) => project.projectId === selectedProjectId
+  )?.rule;
 
+const redThreshold = selectedRule?.redThreshold ?? 10;
+const greenThreshold = selectedRule?.greenThreshold ?? 20;
   const availableTeams = teams.filter(
     (team) => team.projectId === selectedProjectId
   );
+  const [saveError, setSaveError] = useState("");
   const selectedActivity = teamActivities.find(
     (team) => team.teamId === selectedTeamId
   )?.activity ?? [];
@@ -76,11 +90,25 @@ export default function ActivityDashboard({
               <AlertRuleConfiguration
                 redThreshold={redThreshold}
                 greenThreshold={greenThreshold}
-                onSave={(red, green)=>{
-                  setRedThreshold(red);
-                  setGreenThreshold(green);
-                  setAlerts(generateAlerts(red, green, alerts, selectedActivity));
-                  setShowConfig(false);
+                onSave={async (red, green)=>{
+                  if (selectedProjectId === null) {
+                    return;
+                  }
+
+                  try {
+                    setSaveError("");
+
+                    await saveAlertConfiguration(
+                      selectedProjectId,
+                      red,
+                      green
+                    );
+
+                    setAlerts(generateAlerts(red, green, alerts, selectedActivity));
+                    setShowConfig(false);
+                  } catch {
+                    setSaveError("Unable to save alert configuration.");
+                  }
                 }}
                 onCancel={()=>setShowConfig(false)}
               />
@@ -88,7 +116,9 @@ export default function ActivityDashboard({
           </div>
         </div>
       </div>
-
+      {saveError && (
+        <p role="alert" className="text-danger">{saveError}</p>
+      )}
       <div className={styles.selectors}>
         <div className={styles.selector}>
           <label htmlFor="projectSelect" className="form-label">
