@@ -17,12 +17,28 @@ export default function SupervisorNotifcations({
 }:SupervisorNotificationsProps){
     const [isOpen, setIsOpen] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-
+    const [filter, setFilter] = useState<"All" | "Unread" | "Seen" | "Resolved">("All");
     const activeAlerts = alerts.filter(
         (alert) => alert.status ==="Active"
     );
 
-    const selectedAlert = activeAlerts.find(
+    const filteredAlerts = alerts.filter((alert) => {
+        if (filter === "Unread") {
+            return alert.status === "Active";
+        }
+
+        if (filter === "Seen") {
+            return alert.status === "Acknowledged";
+        }
+
+        if (filter === "Resolved") {
+            return alert.status === "Resolved";
+        }
+
+        return true;
+    });
+
+    const selectedAlert = filteredAlerts.find(
         (alert) => alert.id === selectedId
     );
 
@@ -42,14 +58,27 @@ export default function SupervisorNotifcations({
                     <div className ="card-body p-2">
                         <h6>Supervisor Notifications</h6>
                         <hr className="my-2"/>
+                        <select
+                            className="form-select form-select-sm mb-3"
+                            aria-label="Filter notifications"
+                            value={filter}
+                            onChange={(event)=>{
+                                setFilter(event.target.value as typeof filter);
+                                setSelectedId(null);
+                            }}>
+                            <option value="All">All Notifications</option>
+                            <option value="Unread">Unread</option>
+                            <option value="Seen">Seen</option>
+                            <option value="Resolved">Resolved</option>
+                        </select>
 
-                        {activeAlerts.length === 0&&(
+                        {filteredAlerts.length === 0&&(
                             <p className="text-secondary small mb-0">
-                                No active alerts
+                                No notifications in this category
                             </p>
                         )}
 
-                        {activeAlerts.map((alert)=>(
+                        {filteredAlerts.map((alert)=>(
                             <div
                                 key={alert.id}
                                 className={`${styles.notificationItem} ${alert.severity === "Red" ? styles.red : styles.amber}`}>
@@ -65,7 +94,11 @@ export default function SupervisorNotifcations({
 
                                 <div className={styles.notificationMessage}>
                                     <strong>{alert.studentName}</strong>
-                                    {" has fallen below the activity threshold."}
+                                    {alert.status === "Resolved" ? " had an activity alert that is now resolved." : " has fallen below the activity threshold."}
+
+                                    <div className="small mt-1">
+                                        {alert.status === "Active" ? "Unread" : alert.status === "Acknowledged" ? "Seen" : "Resolved"}
+                                    </div>
                                 </div>
                             </div>
                         ))}
@@ -96,13 +129,19 @@ export default function SupervisorNotifcations({
                             <hr className="my-2"/>
 
                             <span>{selectedAlert.triggerCondition}</span>
-                            <div className ="form-check mt-2">
-                                <input type="checkbox" className="form-check-input" id="seenAlert" checked={false} onChange={(event)=>{
-                                    if(event.target.checked){
-                                        onAcknowledge(selectedAlert.id);
-                                        setSelectedId(null);
-                                    }
-                                }}/><label className="form-check-label" htmlFor="seenAlert">Seen</label>
+                            <div className="form-check mt-2">
+                                <input
+                                    type="checkbox"
+                                    className="form-check-input"
+                                    id="seenAlert"
+                                    checked={selectedAlert.status === "Acknowledged"}
+                                    disabled={selectedAlert.status !== "Active"}
+                                    onChange={(event)=>{
+                                        if(event.target.checked){
+                                            onAcknowledge(selectedAlert.id);
+                                        }
+                                    }}/>
+                                <label className="form-check-label" htmlFor="seenAlert">Seen</label>
                             </div>
 
                         </div>
