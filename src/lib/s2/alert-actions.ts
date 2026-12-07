@@ -1,14 +1,19 @@
 "use server";
 
 import { getDemoSupervisorId } from "@/lib/s2/demo-supervisor";
-import { getSupervisorTeams } from "@/lib/s2/team-repository";
-import { updateAlertRule } from "@/lib/s2/alert-repository";
+import { getSupervisorTeams, getTeamStudents } from "@/lib/s2/team-repository";
+import { updateProjectAlertConfiguration, getSupervisorAlerts, acknowledgeSupervisorAlert } from "@/lib/s2/alert-repository";
 import { revalidatePath } from "next/cache";
+import { evaluateProjectActivity } from "@/lib/s2/alert-evaluation";
+import type { ActivityMetric, ActivityTimeWindow } from "@/lib/s2/alert-types";
+
 
 export async function saveAlertConfiguration(
   projectId: number,
   redThreshold: number,
-  greenThreshold: number
+  greenThreshold: number,
+  metric: ActivityMetric,
+  timeWindowDays: ActivityTimeWindow
 ) {
   const supervisorId = getDemoSupervisorId();
 
@@ -26,13 +31,20 @@ export async function saveAlertConfiguration(
   ) {
     throw new Error("Invalid alert thresholds");
   }
+  if (!["commits", "pullRequests", "trelloCards"].includes(metric)) {
+  throw new Error("Invalid activity metric");
+  }
 
-  const updatedRules = await updateAlertRule(
+  if (![7, 14, 30].includes(timeWindowDays)) {
+    throw new Error("Invalid time window");
+  }
+
+  const updatedRules = await updateProjectAlertConfiguration(
     projectId,
-    "commits",
+    metric,
     redThreshold,
     greenThreshold,
-    7
+    timeWindowDays
   );
 
   if (updatedRules.length === 0) {
@@ -42,4 +54,44 @@ export async function saveAlertConfiguration(
   revalidatePath("/supervisor/activity");
 
   return updatedRules[0];
+}
+export async function evaluateActivity(
+  projectId:number,
+  teamId:number
+){
+  const supervisorId = getDemoSupervisorId();
+  const teams = await getSupervisorTeams(supervisorId);
+  if(
+    !teams.some((team) => team.projectId === projectId && team.teamId === teamId)
+  ){
+  throw new Error("Access Denied");
+}
+  await evaluateProjectActivity(projectId, teamId);
+  revalidatePath("/supervisor/activity");
+
+}
+export async function acknowledgeAlert(
+  alertId:string,
+  projectId: number
+){
+  const supervisorId = getDemoSupervisorId();
+  const teams =await getSupervisorTeams(supervisorId);
+  const projectTeams = teams.filter ((team)=> team.projectId===projectId);
+
+  if(projectTeams.length ===0){
+    throw new Error("Alert not found");
+  }
+  const alerts = await getSupervisorAlerts(projectId);
+  const alert = alerts.find((alert)=> alert.id ===alertId);
+  if(!alert){
+    throw new Error("Alert not found");
+  }
+const teamStudents = await Promise.all(projectTeams.map((team)=> getTeamStudents(team.teamId)));
+const hasAccess = teamStudents.flat().some((student)=>student.studentId===alert.studentId);
+
+if (!hasAccess){
+  throw new Error("Access Denied");
+}
+await acknowledgeSupervisorAlert(alertId, projectId);
+revalidatePath("/supervisor/activity");
 }

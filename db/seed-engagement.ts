@@ -38,6 +38,35 @@ import {
     { student: 11, commits: 30, pullRequests: 7, trelloCards: 10 },
     { student: 12, commits: 6, pullRequests: 1, trelloCards: 2 },
     ];
+    const demoStudentActivity14Days = [
+  { student: 1, commits: 9, pullRequests: 2, trelloCards: 4 },
+  { student: 2, commits: 23, pullRequests: 5, trelloCards: 7 },
+  { student: 3, commits: 42, pullRequests: 9, trelloCards: 14 },
+  { student: 4, commits: 29, pullRequests: 4, trelloCards: 6 },
+  { student: 5, commits: 5, pullRequests: 2, trelloCards: 3 },
+  { student: 6, commits: 27, pullRequests: 5, trelloCards: 9 },
+  { student: 7, commits: 49, pullRequests: 11, trelloCards: 16 },
+  { student: 8, commits: 38, pullRequests: 7, trelloCards: 11 },
+  { student: 9, commits: 13, pullRequests: 3, trelloCards: 5 },
+  { student: 10, commits: 25, pullRequests: 5, trelloCards: 8 },
+  { student: 11, commits: 54, pullRequests: 12, trelloCards: 18 },
+  { student: 12, commits: 10, pullRequests: 2, trelloCards: 4 },
+];
+
+const demoStudentActivity30Days = [
+  { student: 1, commits: 18, pullRequests: 4, trelloCards: 7 },
+  { student: 2, commits: 46, pullRequests: 10, trelloCards: 15 },
+  { student: 3, commits: 89, pullRequests: 19, trelloCards: 28 },
+  { student: 4, commits: 58, pullRequests: 8, trelloCards: 12 },
+  { student: 5, commits: 8, pullRequests: 3, trelloCards: 5 },
+  { student: 6, commits: 55, pullRequests: 11, trelloCards: 18 },
+  { student: 7, commits: 97, pullRequests: 22, trelloCards: 32 },
+  { student: 8, commits: 76, pullRequests: 14, trelloCards: 23 },
+  { student: 9, commits: 24, pullRequests: 6, trelloCards: 10 },
+  { student: 10, commits: 51, pullRequests: 10, trelloCards: 16 },
+  { student: 11, commits: 108, pullRequests: 25, trelloCards: 36 },
+  { student: 12, commits: 19, pullRequests: 4, trelloCards: 8 },
+];
 async function main() {
   const deployEnv = process.env.DEPLOY_ENV ?? "local";
 
@@ -138,40 +167,59 @@ async function main() {
       }
 
       console.log("[seed-engagement] Team memberships ready.");
-            await tx
-        .insert(alertRule)
-        .values({
+      const existingRules = await tx
+        .select()
+        .from(alertRule)
+        .where(eq(alertRule.projectId, demoProject.id));
+
+      if (existingRules.length === 0) {
+        await tx.insert(alertRule).values({
           projectId: demoProject.id,
           metric: "commits",
           redThreshold: 10,
           greenThreshold: 20,
           timeWindowDays: 7,
-        })
-        .onConflictDoNothing({
-          target: [alertRule.projectId, alertRule.metric],
         });
+      }
 
       console.log("[seed-engagement] Alert configuration ready.");
-            await tx
-        .insert(demoActivity)
-        .values(
-          demoStudentActivity.map((student) => ({
-            studentId:
-              `00000000-0000-4000-8000-${String(student.student).padStart(12, "0")}`,
-            projectId: demoProject.id,
-            commits: student.commits,
-            pullRequests: student.pullRequests,
-            trelloCards: student.trelloCards,
-            timeWindowDays: 7,
-          }))
-        )
-        .onConflictDoNothing({
-          target: [
-            demoActivity.studentId,
-            demoActivity.projectId,
-            demoActivity.timeWindowDays,
-          ],
-        });
+            const activityWindows = [
+            {
+              timeWindowDays: 7,
+              students: demoStudentActivity,
+            },
+            {
+              timeWindowDays: 14,
+              students: demoStudentActivity14Days,
+            },
+            {
+              timeWindowDays: 30,
+              students: demoStudentActivity30Days,
+            },
+          ];
+
+          await tx
+            .insert(demoActivity)
+            .values(
+              activityWindows.flatMap((window) =>
+                window.students.map((student) => ({
+                  studentId:
+                    `00000000-0000-4000-8000-${String(student.student).padStart(12, "0")}`,
+                  projectId: demoProject.id,
+                  commits: student.commits,
+                  pullRequests: student.pullRequests,
+                  trelloCards: student.trelloCards,
+                  timeWindowDays: window.timeWindowDays,
+                }))
+              )
+            )
+            .onConflictDoNothing({
+              target: [
+                demoActivity.studentId,
+                demoActivity.projectId,
+                demoActivity.timeWindowDays,
+              ],
+            });
 
       console.log("[seed-engagement] Demo student activity ready.");
     });

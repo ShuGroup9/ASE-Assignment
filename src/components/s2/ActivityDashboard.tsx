@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { getAlertLevel, generateAlerts } from "@/lib/s2/alert-service";
+import { getAlertLevel} from "@/lib/s2/alert-service";
 
 import AlertRuleConfiguration from "@/components/s2/AlertRuleConfiguration";
 import SupervisorNotifications from "@/components/s2/SupervisorNotifications";
-import type { SupervisorAlert } from "@/lib/s2/alert-types";
+import type { SupervisorAlert, ActivityMetric, ActivityTimeWindow } from "@/lib/s2/alert-types";
 import styles from "@/components/s2/ActivityDashboard.module.css";
-import { saveAlertConfiguration } from "@/lib/s2/alert-actions";
+import {saveAlertConfiguration,evaluateActivity,acknowledgeAlert} from "@/lib/s2/alert-actions";
 
 interface ActivityDashboardProps {
+  notifications: SupervisorAlert[];
   projects: {
     projectId: number;
     projectName: string;
@@ -35,6 +36,7 @@ interface ActivityDashboardProps {
     rule: {
       redThreshold: number;
       greenThreshold: number;
+      metric: string;
       timeWindowDays: number;
     } | null;
   }[];
@@ -45,9 +47,9 @@ export default function ActivityDashboard({
   teams,
   teamActivities,
   projectRules,
+  notifications,
 }: ActivityDashboardProps) {
   const [showConfig, setShowConfig] = useState(false);
-  const [alerts, setAlerts] = useState<SupervisorAlert[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
     projects[0]?.projectId ?? null
   );
@@ -58,6 +60,17 @@ export default function ActivityDashboard({
 
 const redThreshold = selectedRule?.redThreshold ?? 10;
 const greenThreshold = selectedRule?.greenThreshold ?? 20;
+const metric: ActivityMetric =
+  selectedRule?.metric === "pullRequests" ||
+  selectedRule?.metric === "trelloCards"
+    ? selectedRule.metric
+    : "commits";
+
+const timeWindowDays: ActivityTimeWindow =
+  selectedRule?.timeWindowDays === 14 ||
+  selectedRule?.timeWindowDays === 30
+    ? selectedRule.timeWindowDays
+    : 7;
   const availableTeams = teams.filter(
     (team) => team.projectId === selectedProjectId
   );
@@ -73,24 +86,56 @@ const greenThreshold = selectedRule?.greenThreshold ?? 20;
           <button
             className="btn btn-outline-primary activity-button"
             disabled={selectedTeamId === null}
-            onClick={() => {
+            onClick={async () => {
+              if (selectedProjectId === null || selectedTeamId === null) {
+                return;
+              }
+
               setShowConfig(false);
-              setAlerts(generateAlerts(redThreshold, greenThreshold, alerts, selectedActivity));}}>Evaluate Activity
-          </button>
+
+              try {
+                setSaveError("");
+
+                await evaluateActivity(
+                  selectedProjectId,
+                  selectedTeamId
+                );
+              } catch {
+                setSaveError("Unable to evaluate student activity.");
+              }
+            }}>Evaluate Activity</button>
 
           <SupervisorNotifications
-            alerts={alerts}
+            alerts={notifications}
             onOpen={()=>setShowConfig(false)}
-            onAcknowledge={(id)=>{setAlerts((previous)=>previous.map((alert)=> alert.id === id && alert.status === "Active" ? {...alert, status: "Acknowledged"}: alert));}}/>
+            onAcknowledge={async (id)=>{
+              const alert = notifications.find((alert)=>alert.id === id);
+
+              if (!alert) {
+                return;
+              }
+
+              try {
+                setSaveError("");
+
+                await acknowledgeAlert(id, alert.projectId);
+              } catch {
+                setSaveError("Unable to acknowledge notification.");
+              }
+            }}
+          />
 
           <div className="position-relative">
             <button className="btn btn-outline-secondary activity-button" onClick={()=>setShowConfig(!showConfig)} aria-expanded={showConfig}>Configure Alerts</button>
 
             {showConfig &&(
               <AlertRuleConfiguration
+                key={selectedProjectId}
                 redThreshold={redThreshold}
                 greenThreshold={greenThreshold}
-                onSave={async (red, green)=>{
+                metric={metric}
+                timeWindowDays={timeWindowDays}
+                onSave={async (red, green, metric, timeWindowDays)=>{
                   if (selectedProjectId === null) {
                     return;
                   }
@@ -101,10 +146,14 @@ const greenThreshold = selectedRule?.greenThreshold ?? 20;
                     await saveAlertConfiguration(
                       selectedProjectId,
                       red,
-                      green
+                      green,
+                      metric,
+                      timeWindowDays
                     );
 
-                    setAlerts(generateAlerts(red, green, alerts, selectedActivity));
+                  if (selectedTeamId !== null) {
+                    await evaluateActivity(selectedProjectId, selectedTeamId);
+                  }
                     setShowConfig(false);
                   } catch {
                     setSaveError("Unable to save alert configuration.");
@@ -179,7 +228,7 @@ const greenThreshold = selectedRule?.greenThreshold ?? 20;
         </div>
       </div>
 
-      <p>View recorded student activity over the last 7 days.</p>
+      <p>View recorded student activity over the last {timeWindowDays} days.</p>
 
       <div
   className="table-responsive w-100"
@@ -203,7 +252,7 @@ const greenThreshold = selectedRule?.greenThreshold ?? 20;
     <tbody>
       {selectedActivity.map((student) => {
         const level = getAlertLevel(
-          student.commits,
+          student[metric],
           redThreshold,
           greenThreshold
         );

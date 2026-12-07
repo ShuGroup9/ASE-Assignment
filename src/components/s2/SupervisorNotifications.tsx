@@ -17,7 +17,7 @@ export default function SupervisorNotifcations({
 }:SupervisorNotificationsProps){
     const [isOpen, setIsOpen] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [filter, setFilter] = useState<"All" | "Unread" | "Seen" | "Resolved">("All");
+    const [filter, setFilter] = useState<"All" | "Unread" | "Seen" | "Resolved">("Unread");
     const activeAlerts = alerts.filter(
         (alert) => alert.status ==="Active"
     );
@@ -36,7 +36,9 @@ export default function SupervisorNotifcations({
         }
 
         return true;
-    });
+    }).sort((a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
 
     const selectedAlert = filteredAlerts.find(
         (alert) => alert.id === selectedId
@@ -81,7 +83,7 @@ export default function SupervisorNotifcations({
                         {filteredAlerts.map((alert)=>(
                             <div
                                 key={alert.id}
-                                className={`${styles.notificationItem} ${alert.severity === "Red" ? styles.red : styles.amber}`}>
+                                className={`${styles.notificationItem} ${alert.status === "Resolved" ? styles.green : alert.severity === "Red" ? styles.red : styles.amber}`}>
 
                                 <button
                                     type="button"
@@ -120,11 +122,9 @@ export default function SupervisorNotifcations({
                         </div>
 
                         <div className={styles.detailsContent}>
-                            <p>Recorded commits:<strong>{selectedAlert.recordedActivity}</strong></p>
+                            <p>Recorded activity:<strong>{selectedAlert.recordedActivity}</strong></p>
 
                             <p>Threshold:<strong>{selectedAlert.threshold}</strong></p>
-
-                            <p>Time window:<strong>7 days</strong></p>
 
                             <hr className="my-2"/>
 

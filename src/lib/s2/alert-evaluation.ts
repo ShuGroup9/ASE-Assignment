@@ -21,15 +21,32 @@ export async function evaluateProjectActivity(
 
   const rules = await getAlertRules(projectId);
 
-  const rule = rules.find((rule) => rule.metric === "commits");
+  if (rules.length !== 1) {
+  throw new Error("Expected one alert rule for this project");
+}
 
-  if (!rule) {
-    throw new Error("No commit alert rule configured for this project");
-  }
+const rule = rules[0];
+const metric = rule.metric;
 
-  if (rule.timeWindowDays !== 7) {
-    throw new Error("Demo activity only supports a 7-day time window");
-  }
+if (
+  metric !== "commits" &&
+  metric !== "pullRequests" &&
+  metric !== "trelloCards"
+) {
+  throw new Error("Invalid activity metric");
+}
+
+if (![7, 14, 30].includes(rule.timeWindowDays)) {
+  throw new Error("Invalid time window");
+}
+
+const metricLabels = {
+  commits: "commits",
+  pullRequests: "pull requests",
+  trelloCards: "Trello cards",
+};
+
+const metricLabel = metricLabels[metric];
 
   const activity = await getTeamActivity(
     projectId,
@@ -40,18 +57,27 @@ export async function evaluateProjectActivity(
   const existingAlerts = await getSupervisorAlerts(projectId);
 
   for (const student of activity) {
+    const recordedActivity = student[metric];
+
     const level = getAlertLevel(
-      student.commits,
+      recordedActivity,
       rule.redThreshold,
       rule.greenThreshold
     );
+
+    const threshold = level === "Red" ? rule.redThreshold : rule.greenThreshold;
+
+    const triggerCondition = `Fewer than ${threshold} ${metricLabel} in ${rule.timeWindowDays} days`;
 
     const outdatedAlerts = existingAlerts.filter(
       (alert) =>
         alert.studentId === student.studentId &&
         alert.ruleId === rule.id &&
         alert.status !== "Resolved" &&
-        alert.severity !== level
+        (
+          alert.severity !== level ||
+          alert.triggerCondition !== triggerCondition
+        )
     );
 
     for (const alert of outdatedAlerts) {
@@ -62,8 +88,7 @@ export async function evaluateProjectActivity(
       continue;
     }
 
-    const threshold =
-      level === "Red" ? rule.redThreshold : rule.greenThreshold;
+    
 
     await createSupervisorAlert({
       studentId: student.studentId,
@@ -71,16 +96,15 @@ export async function evaluateProjectActivity(
       ruleId: rule.id,
       severity: level,
       status: "Active",
-      triggerCondition: `Fewer than ${threshold} commits in ${rule.timeWindowDays} days`,
-      recordedActivity: student.commits,
+      triggerCondition: triggerCondition,
+      recordedActivity: recordedActivity,
       threshold: threshold,
     });
   }
 
   return activity.map((student) => ({
-    ...student,
-    level: getAlertLevel(
-      student.commits,
+    ...student,level: getAlertLevel(
+      student[metric],
       rule.redThreshold,
       rule.greenThreshold
     ),
