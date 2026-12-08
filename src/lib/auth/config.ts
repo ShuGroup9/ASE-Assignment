@@ -27,6 +27,9 @@ export const LOCKOUT_MAX_FAILURES = 5;
 export const LOCKOUT_WINDOW_MS = 15 * MINUTE;
 
 export const RESET_TOKEN_TTL_MS = 30 * MINUTE;
+export const RESET_LINKS_PER_HOUR = 3;
+export const DELETION_GRACE_DAYS = 21;
+
 export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 256;
 
@@ -41,6 +44,9 @@ export const AUDIT_ACTIONS = [
   "RESET_LINK_SENT",
   "PASSWORD_RESET",
   "AUDIT_VIEW",
+  "USER_DELETION_SCHEDULED",
+  "USER_DELETION_CANCELLED",
+  "USER_ERASED",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

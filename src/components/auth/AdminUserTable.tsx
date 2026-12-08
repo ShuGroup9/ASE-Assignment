@@ -1,14 +1,16 @@
 /**
  * @file src/components/auth/AdminUserTable.tsx
- * @description Admin users table; Showing user information and management options.
+ * @description Admin users table; user information, role change, reset link, scheduled deletion and paging.
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Slice1
  */
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { UserRole, UserStatus } from "@/db/auth/schema";
+import { DELETION_GRACE_DAYS } from "@/lib/auth/config";
 import FormAlert from "./FormAlert";
 import { ROLE_LABELS, ROLES } from "./roles";
 import { CSRF_HEADER } from "./session-requests";
@@ -23,6 +25,8 @@ export interface AdminUserRow {
   status: UserStatus;
   /** ISO timestamp; set while status is "locked". */
   lockedUntil?: string | null;
+  /** ISO timestamp; set while the account is waiting to be erased. */
+  deletionDueAt?: string | null;
 }
 
 export interface AdminUserFilters {
@@ -35,6 +39,12 @@ export interface AdminUserTableProps {
   filters: AdminUserFilters;
   /** CSRF token for the current session; sent in the x-csrf-token header. */
   csrfToken?: string;
+  /** Paging; without these the table shows `users` as the only page. */
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  /** Path the filter form and page links point at. */
+  basePath?: string;
 }
 
 type Result = { tone: "success" | "danger"; title: string; detail?: string };
@@ -42,12 +52,24 @@ type Result = { tone: "success" | "danger"; title: string; detail?: string };
 const formatTime = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
-const describeStatus = ({ status, lockedUntil }: AdminUserRow) => {
+const formatDate = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+
+const describeStatus = ({ status, lockedUntil, deletionDueAt }: AdminUserRow) => {
+  if (deletionDueAt) return `Deleting on ${formatDate(deletionDueAt)}`;
   if (status === "locked") return lockedUntil ? `Locked until ${formatTime(lockedUntil)}` : "Locked";
   return status === "active" ? "Active" : "Disabled";
 };
 
-export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProps) {
+export function AdminUserTable({
+  users,
+  filters,
+  csrfToken,
+  page = 1,
+  pageSize = Math.max(1, users.length),
+  total = users.length,
+  basePath = "/admin/users",
+}: AdminUserTableProps) {
   const id = useId();
   const router = useRouter();
   const [roles, setRoles] = useState<Record<string, UserRole>>({});
@@ -65,8 +87,8 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", ...(csrfToken ? { [CSRF_HEADER]: csrfToken } : {}) },
     });
-    const body = (await response.json().catch(() => ({}))) as { message?: string };
-    return { ok: response.ok, message: body.message };
+    const body = (await response.json().catch(() => ({}))) as { message?: string; deletionDueAt?: string };
+    return { ok: response.ok, message: body.message, deletionDueAt: body.deletionDueAt };
   };
 
   const saveRole = async (user: AdminUserRow) => {
@@ -110,6 +132,56 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
       setResult({ tone: "danger", title: `Could not send a reset link to ${user.email}.` });
     }
     setPending(null);
+  };
+
+  // Schedule (or cancel) deletion. Scheduling asks first; it signs the user out at once.
+  const toggleDeletion = async (user: AdminUserRow) => {
+    const cancelling = Boolean(user.deletionDueAt);
+    if (
+      !cancelling &&
+      !window.confirm(
+        `Delete ${user.displayName}'s account?\n\nThey are signed out and cannot sign in from now on. ` +
+          `Their personal data is erased after ${DELETION_GRACE_DAYS} days. You can cancel until then.`,
+      )
+    ) {
+      return;
+    }
+    setPending(`${user.id}:delete`);
+    setResult(null);
+    const failed = cancelling
+      ? `Could not cancel the deletion of ${user.displayName}.`
+      : `Could not delete ${user.displayName}.`;
+    try {
+      const response = await send(`/api/admin/users/${encodeURIComponent(user.id)}/deletion`, {
+        method: cancelling ? "DELETE" : "POST",
+      });
+      if (response.ok) {
+        setResult(
+          cancelling
+            ? { tone: "success", title: `Deletion of ${user.displayName} cancelled.`, detail: "They can sign in again." }
+            : {
+                tone: "success",
+                title: `${user.displayName} will be deleted on ${response.deletionDueAt ? formatDate(response.deletionDueAt) : `in ${DELETION_GRACE_DAYS} days`}.`,
+                detail: "They can no longer sign in. You can cancel the deletion until then.",
+              },
+        );
+        router.refresh();
+      } else {
+        setResult({ tone: "danger", title: failed, detail: response.message });
+      }
+    } catch {
+      setResult({ tone: "danger", title: failed });
+    }
+    setPending(null);
+  };
+
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const pageHref = (target: number) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+    if (target > 1) params.set("page", String(target));
+    const query = params.toString();
+    return query ? `${basePath}?${query}` : basePath;
   };
 
   return (
@@ -167,6 +239,7 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
             ) : (
               users.map((user) => {
                 const busy = pending?.startsWith(`${user.id}:`) ?? false;
+                const frozen = busy || Boolean(user.deletionDueAt);
                 return (
                   <tr key={user.id}>
                     <td data-cell="Name">{user.displayName}</td>
@@ -177,7 +250,7 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
                         aria-label={`Role for ${user.displayName}`}
                         value={roles[user.id] ?? user.role}
                         onChange={(e) => setRoles((prev) => ({ ...prev, [user.id]: e.target.value as UserRole }))}
-                        disabled={busy}
+                        disabled={frozen}
                       >
                         {ROLES.map((role) => (
                           <option key={role} value={role}>{ROLE_LABELS[role]}</option>
@@ -191,7 +264,7 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
                           type="button"
                           className="btn-link p-0"
                           onClick={() => void saveRole(user)}
-                          disabled={busy}
+                          disabled={frozen}
                         >
                           {pending === `${user.id}:role` ? "Saving..." : "Save role"}
                           <span className="visually-hidden"> for {user.displayName}</span>
@@ -200,10 +273,21 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
                           type="button"
                           className="btn-link p-0"
                           onClick={() => void sendResetLink(user)}
-                          disabled={busy}
+                          disabled={frozen}
                         >
                           {pending === `${user.id}:reset` ? "Sending..." : "Send reset link"}
                           <span className="visually-hidden"> to {user.displayName}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-link p-0 fg-danger"
+                          onClick={() => void toggleDeletion(user)}
+                          disabled={busy}
+                        >
+                          {pending === `${user.id}:delete`
+                            ? user.deletionDueAt ? "Cancelling..." : "Deleting..."
+                            : user.deletionDueAt ? "Cancel deletion" : "Delete user"}
+                          <span className="visually-hidden">{`${user.deletionDueAt ? " of" : ""} ${user.displayName}`}</span>
                         </button>
                       </div>
                     </td>
@@ -214,6 +298,30 @@ export function AdminUserTable({ users, filters, csrfToken }: AdminUserTableProp
           </tbody>
         </table>
       </div>
+
+      {pageCount > 1 ? (
+        <nav aria-label="User pages" className="mt-4">
+          <ul className="pagination">
+            <li className={`page-item${page > 1 ? "" : " disabled"}`}>
+              {page > 1 ? (
+                <Link className="page-link" href={pageHref(page - 1)}>Previous</Link>
+              ) : (
+                <span className="page-link">Previous</span>
+              )}
+            </li>
+            <li className="page-item active">
+              <span className="page-link" aria-current="page">Page {page} of {pageCount}</span>
+            </li>
+            <li className={`page-item${page < pageCount ? "" : " disabled"}`}>
+              {page < pageCount ? (
+                <Link className="page-link" href={pageHref(page + 1)}>Next</Link>
+              ) : (
+                <span className="page-link">Next</span>
+              )}
+            </li>
+          </ul>
+        </nav>
+      ) : null}
     </>
   );
 }

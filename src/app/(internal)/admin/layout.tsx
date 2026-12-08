@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import React from "react";
 import AppShell from "@/components/layout/app-shell";
 import RootDocument from "@/components/layout/root-document";
+import AppFooter from "@/components/layout/app-footer";
 import SessionTimeoutDialog from "@/components/auth/SessionTimeoutDialog";
 import SignOutButton from "@/components/auth/SignOutButton";
 import { IDLE_TIMEOUT_MS } from "@/lib/auth/config";
@@ -37,6 +38,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
         homeHref="/admin"
         navigation={NAVIGATION}
         actions={<SignOutButton csrfToken={csrfToken} />}
+        footer={<AppFooter />}
       >
         {children}
       </AppShell>

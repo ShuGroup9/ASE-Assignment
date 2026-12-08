@@ -46,3 +46,13 @@
         max-width:100%;
     }
 }
+
+/* Keep the site footer at the bottom of short pages. */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+#main-content {
+  flex: 1 0 auto;
+}

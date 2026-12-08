@@ -10,6 +10,14 @@ const databaseUrlVars = Object.fromEntries(
   DATABASE_NAMES.map((name) => [databaseConfig(name).urlEnv, z.url().optional()]),
 );
 
+/** DEV/CI ONLY. Staging and production must set their own TOKEN_VAULT_KEY. */
+export const DEV_TOKEN_VAULT_KEY = Buffer.from("dev-only-token-vault-key-32bytes").toString("base64");
+
+const vaultKey = z
+  .string()
+  .refine((s) => Buffer.from(s, "base64").length === 32, "TOKEN_VAULT_KEY must be base64 of exactly 32 bytes")
+  .optional();
+
 const schema = z
   .object({
     DEPLOY_ENV: z.enum(["local", "ci", "staging", "production"]).default("local"),
@@ -17,6 +25,7 @@ const schema = z
     SMTP_PORT: z.coerce.number().int().positive().default(1025),
     MAIL_FROM: z.string().default("ASE Assignment <no-reply@app.local>"),
     APP_BASE_URL: z.url().default("http://localhost:3000"),
+    TOKEN_VAULT_KEY: vaultKey,
     // <NAME>_DATABASE_URL for every database in src/db/databases.ts
     ...databaseUrlVars,
   })
@@ -31,6 +40,8 @@ const schema = z
       SMTP_PORT: raw.SMTP_PORT,
       MAIL_FROM: raw.MAIL_FROM,
       APP_BASE_URL: raw.APP_BASE_URL,
+      /** AES-256 key for OAuth tokens (src/lib/auth/token-vault.ts). Never log it. */
+      TOKEN_VAULT_KEY: raw.TOKEN_VAULT_KEY,
       /** Connection string per database, e.g. databaseUrls.auth */
       databaseUrls,
     };
@@ -47,6 +58,12 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     if (missing.length > 0) {
       throw new Error(`Refusing to start: ${missing.join(", ")} must be set when DEPLOY_ENV=production.`);
     }
+  }
+  if (!env.TOKEN_VAULT_KEY) {
+    if (env.DEPLOY_ENV === "staging" || env.DEPLOY_ENV === "production") {
+      throw new Error(`Refusing to start: TOKEN_VAULT_KEY must be set when DEPLOY_ENV=${env.DEPLOY_ENV}.`);
+    }
+    env.TOKEN_VAULT_KEY = DEV_TOKEN_VAULT_KEY;
   }
   return env;
 }
