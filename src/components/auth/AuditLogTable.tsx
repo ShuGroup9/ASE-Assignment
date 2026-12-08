@@ -10,6 +10,9 @@ import Link from "next/link";
 import type { AuditOutcome, UserRole } from "@/db/auth/schema";
 import { ROLE_LABELS } from "./roles";
 
+/** Page sizes the admin can pick; the first is the default and is left out of URLs. */
+export const AUDIT_PAGE_SIZES = [50, 100, 200] as const;
+
 export interface AuditLogRow {
   id: number;
   /** ISO timestamp. */
@@ -72,6 +75,7 @@ export function AuditLogTable({
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+    if (pageSize !== AUDIT_PAGE_SIZES[0]) params.set("pageSize", String(pageSize));
     if (target > 1) params.set("page", String(target));
     const query = params.toString();
     return query ? `${basePath}?${query}` : basePath;
@@ -109,6 +113,14 @@ export function AuditLogTable({
         <div className="form-field filter-date">
           <label className="form-label" htmlFor="audit-to">To</label>
           <input id="audit-to" className="form-control" type="date" name="to" defaultValue={filters.to} />
+        </div>
+        <div className="form-field filter-date">
+          <label className="form-label" htmlFor="audit-page-size">Per page</label>
+          <select id="audit-page-size" className="form-control" name="pageSize" defaultValue={String(pageSize)}>
+            {AUDIT_PAGE_SIZES.map((size) => (
+              <option key={size} value={size}>{size}</option>
+            ))}
+          </select>
         </div>
         <button type="submit" className="btn-solid theme-primary">Apply filters</button>
       </form>

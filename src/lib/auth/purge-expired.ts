@@ -1,6 +1,7 @@
 /**
  * @file src/lib/auth/purge-expired.ts
- * @description Housekeeping; deletes expired/revoked sessions, old login attempts and used/expired reset tokens.
+ * @description Housekeeping; deletes expired/revoked sessions, old login attempts and used/expired reset tokens,
+ *              and erases accounts whose deletion grace period has ended.
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Slice1
  */
@@ -10,6 +11,7 @@ import { and, isNotNull, lt, or } from "drizzle-orm";
 import { db, type Database } from "@/db/client";
 import { loginAttempt, passwordResetToken } from "@/db/auth/schema";
 import { session } from "@/db/session/schema";
+import { eraseDueUsers } from "./user-deletion";
 
 const DAY_MS = 86400000;
 
@@ -17,6 +19,7 @@ export interface PurgeResult {
   sessions: number;
   attempts: number;
   resetTokens: number;
+  erasedUsers: number;
 }
 
 /** Tests pass their own clients; the app uses the shared ones. */
@@ -25,6 +28,8 @@ export async function purgeExpired(
   dbs: { auth: Database<"auth">; session: Database<"session"> } = { auth: db("auth"), session: db("session") },
 ): Promise<PurgeResult> {
   const dayAgo = new Date(now.getTime() - DAY_MS);
+  const hourAgo = new Date(now.getTime() - 3600000);
+  const erasedUsers = await eraseDueUsers(now, dbs);
 
   const [sessions, attempts, resetTokens] = await Promise.all([
     // Expired, or revoked more than a day ago.
@@ -35,9 +40,14 @@ export async function purgeExpired(
     dbs.auth.delete(loginAttempt).where(lt(loginAttempt.attemptedAt, dayAgo)).returning({ id: loginAttempt.id }),
     dbs.auth
       .delete(passwordResetToken)
-      .where(or(isNotNull(passwordResetToken.usedAt), lt(passwordResetToken.expiresAt, now)))
+      .where(
+        and(
+          lt(passwordResetToken.createdAt, hourAgo),
+          or(isNotNull(passwordResetToken.usedAt), lt(passwordResetToken.expiresAt, now)),
+        ),
+      )
       .returning({ id: passwordResetToken.id }),
   ]);
 
-  return { sessions: sessions.length, attempts: attempts.length, resetTokens: resetTokens.length };
+  return { sessions: sessions.length, attempts: attempts.length, resetTokens: resetTokens.length, erasedUsers };
 }

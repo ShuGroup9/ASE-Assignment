@@ -15,12 +15,15 @@ import AdminAuditPage from "@/app/(internal)/admin/audit/page";
 import { AUDIT_ACTIONS } from "@/lib/auth/config";
 import { peekSession, requirePageSession, type SessionInfo } from "@/lib/auth/session";
 import { listUsers } from "@/lib/auth/admin";
-import { queryAudit } from "@/lib/auth/audit";
+import { auditActions, queryAudit } from "@/lib/auth/audit";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn(), redirect: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ peekSession: vi.fn(), requirePageSession: vi.fn() }));
-vi.mock("@/lib/auth/admin", () => ({ listUsers: vi.fn() }));
-vi.mock("@/lib/auth/audit", () => ({ queryAudit: vi.fn(), record: vi.fn() }));
+vi.mock("@/lib/auth/admin", () => ({ listUsers: vi.fn(), USERS_PAGE_SIZE: 50 }));
+vi.mock("@/lib/auth/audit", () => ({ queryAudit: vi.fn(), record: vi.fn(), auditActions: vi.fn() }));
+
+// Another feature's action, as if read from the database.
+const LOGGED_ACTIONS = [...AUDIT_ACTIONS, "EXPORT_CSV"].sort();
 
 const admin: SessionInfo = {
   userId: "00000000-0000-4000-8000-000000000201",
@@ -42,6 +45,7 @@ beforeEach(() => {
   vi.mocked(requirePageSession).mockResolvedValue(admin);
   vi.mocked(listUsers).mockResolvedValue({ rows: [], total: 0 });
   vi.mocked(queryAudit).mockResolvedValue({ rows: [], total: 0 });
+  vi.mocked(auditActions).mockResolvedValue(LOGGED_ACTIONS);
 });
 
 afterEach(() => {
@@ -122,6 +126,15 @@ describe("/admin/users page", () => {
     expect(role()).toHaveValue("");
   });
 
+  it.each([
+    ["3", 3],
+    ["0", 1],
+    ["abc", 1],
+  ])("asks for page %s as page %i", async (page, expected) => {
+    render(await AdminUsersPage(withSearch({ page })));
+    expect(listUsers).toHaveBeenCalledWith(expect.objectContaining({ page: expected }));
+  });
+
   it("ignores a repeated search parameter", async () => {
     render(await AdminUsersPage(withSearch({ q: ["a", "b"] })));
     expect(search()).toHaveValue("");
@@ -134,7 +147,7 @@ describe("/admin/audit page", () => {
 
   it("offers the known audit actions", async () => {
     render(await AdminAuditPage(withSearch({})));
-    expect(within(action()).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", ...AUDIT_ACTIONS]);
+    expect(within(action()).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", ...LOGGED_ACTIONS]);
   });
 
   it("keeps valid filters, trimming the user", async () => {
@@ -150,6 +163,22 @@ describe("/admin/audit page", () => {
   it("limits the user filter to 200 characters", async () => {
     render(await AdminAuditPage(withSearch({ user: "y".repeat(300) })));
     expect(user()).toHaveValue("y".repeat(200));
+  });
+
+  it("accepts an action another feature has logged", async () => {
+    render(await AdminAuditPage(withSearch({ action: "EXPORT_CSV" })));
+    expect(action()).toHaveValue("EXPORT_CSV");
+  });
+
+  it.each([
+    ["100", 100],
+    ["200", 200],
+    ["75", 50],
+    ["", 50],
+  ])("uses page size %s as %i", async (pageSize, expected) => {
+    render(await AdminAuditPage(withSearch({ pageSize })));
+    expect(queryAudit).toHaveBeenCalledWith(expect.objectContaining({ pageSize: expected }));
+    expect(screen.getByLabelText("Per page")).toHaveValue(String(expected));
   });
 
   it("drops an action that is not on the list", async () => {

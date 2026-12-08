@@ -52,7 +52,7 @@ export async function signIn(email: string, password: string, now = new Date()):
   const [account] = await db("auth").select().from(user).where(eq(user.email, email.trim().toLowerCase()));
   const valid = account ? await verifyPassword(account.passwordHash, password) : (await dummyVerify(password), false);
 
-  if (!account || !valid || account.status !== "active") {
+  if (!account || !valid || account.status !== "active" || account.deletionDueAt) {
     await db("auth").insert(loginAttempt).values({ emailHash: hash, attemptedAt: now, success: false });
     await record({ action: "SIGN_IN", targetType: "account", outcome: "denied" });
     const failures = before.failures + 1;

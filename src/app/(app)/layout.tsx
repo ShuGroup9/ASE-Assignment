@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import React from "react";
 import AppShell from "@/components/layout/app-shell";
 import RootDocument from "@/components/layout/root-document";
+import AppFooter from "@/components/layout/app-footer";
 import SessionTimeoutDialog from "@/components/auth/SessionTimeoutDialog";
 import SignOutButton from "@/components/auth/SignOutButton";
 import { requirePageSession } from "@/lib/auth/session";
@@ -27,7 +28,12 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   const { csrfToken } = await requirePageSession();
   return (
     <RootDocument>
-      <AppShell productName="EngageTrack 2.0" homeHref="/dashboard" actions={<SignOutButton csrfToken={csrfToken} />}>
+      <AppShell
+        productName="EngageTrack 2.0"
+        homeHref="/dashboard"
+        actions={<SignOutButton csrfToken={csrfToken} />}
+        footer={<AppFooter />}
+      >
         {children}
       </AppShell>
       <SessionTimeoutDialog csrfToken={csrfToken} />

@@ -1,4 +1,14 @@
 
+/* Solid primary buttons: white on blue-500 is 3.56:1. Hover/active/disabled derive from --bs-theme-bg. */
+.btn-solid.theme-primary {
+  --bs-theme-bg: var(--bs-blue-600);
+}
+/* Footer links: blue-500 on the footer's bg-1 is 3.33:1. primary-fg is blue-600 in light, blue-400 in dark. */
+.site-footer {
+  --bs-link-color: var(--bs-primary-fg);
+  --bs-link-hover-color: var(--bs-primary-fg-emphasis);
+}
+
 /* Sign-in / reset-password column; matches the narrow form in the UI-S1 mockups. */
 .auth-panel {
   max-width: 34rem;
@@ -45,4 +55,14 @@
         width:200px;
         max-width:100%;
     }
+}
+
+/* Keep the site footer at the bottom of short pages. */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+#main-content {
+  flex: 1 0 auto;
 }
