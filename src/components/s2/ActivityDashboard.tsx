@@ -8,6 +8,7 @@ import SupervisorNotifications from "@/components/s2/SupervisorNotifications";
 import type { SupervisorAlert, ActivityMetric, ActivityTimeWindow } from "@/lib/s2/alert-types";
 import styles from "@/components/s2/ActivityDashboard.module.css";
 import {saveAlertConfiguration,evaluateActivity,acknowledgeAlert} from "@/lib/s2/alert-actions";
+import ActivityChart from "@/components/ActivityChart";
 
 interface ActivityDashboardProps {
   notifications: SupervisorAlert[];
@@ -229,8 +230,20 @@ const timeWindowDays: ActivityTimeWindow =
       </div>
 
       <p>View recorded student activity over the last {timeWindowDays} days.</p>
-
+      {selectedTeamId !== null && selectedActivity.length > 0 && (
+        <ActivityChart
+          title="Team Activity Overview"
+          timeWindowDays={timeWindowDays}
+          data={selectedActivity.map((student) => ({
+            label: student.studentName,
+            commits: student.commits,
+            pullRequests: student.pullRequests,
+            trelloCards: student.trelloCards,
+          }))}
+        />
+      )}
       <div
+      
   className="table-responsive w-100"
   tabIndex={0}
   role="region"
