@@ -8,7 +8,7 @@
 import type { Metadata } from "next";
 import AdminUserTable from "@/components/auth/AdminUserTable";
 import { isUserRole } from "@/components/auth/roles";
-import { listUsers } from "@/lib/auth/admin";
+import { listUsers, USERS_PAGE_SIZE } from "@/lib/auth/admin";
 import { requirePageSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Users" };
@@ -21,8 +21,23 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   const q = first(params.q).trim().slice(0, 200);
   const role = first(params.role);
   const filters = { q, role: isUserRole(role) ? role : ("" as const) };
+  const requested = Number.parseInt(first(params.page), 10);
+  const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
 
-  const { rows: users } = await listUsers({ text: filters.q || undefined, role: filters.role || undefined });
+  const { rows: users, total } = await listUsers({
+    text: filters.q || undefined,
+    role: filters.role || undefined,
+    page,
+  });
 
-  return <AdminUserTable users={users} filters={filters} csrfToken={csrfToken} />;
+  return (
+    <AdminUserTable
+      users={users}
+      filters={filters}
+      csrfToken={csrfToken}
+      page={page}
+      pageSize={USERS_PAGE_SIZE}
+      total={total}
+    />
+  );
 }
