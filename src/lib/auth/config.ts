@@ -55,7 +55,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 const matches = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 /** Pages anyone can open. */
-const PUBLIC_PATHS = ["/", "/sign-in", "/reset-password", "/robots.txt", "/sitemap.xml"];
+const PUBLIC_PATHS = ["/", "/sign-in", "/reset-password", "/privacy", "/terms", "/robots.txt", "/sitemap.xml"];
 
 /** Who may open other pages, by path prefix; first match wins, anything unlisted is DEFAULT_PAGE_ROLES. */
 const PAGE_ROLES: [prefix: string, roles: readonly UserRole[]][] = [
