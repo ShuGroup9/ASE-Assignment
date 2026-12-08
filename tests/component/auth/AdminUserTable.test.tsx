@@ -1,7 +1,7 @@
 /**
  * @file tests/component/auth/AdminUserTable.test.tsx
- * @description AdminUserTable; search filters, rows and status text, role change and reset-link requests
- *              (URL, method, CSRF header), result alerts and focus, per-row pending state.
+ * @description AdminUserTable; search filters, rows and status text, role change, reset-link and deletion requests
+ *              (URL, method, CSRF header), result alerts and focus, per-row pending state, paging.
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Slice1
  */
@@ -55,6 +55,9 @@ const roleSelect = (name: string) => screen.getByRole("combobox", { name: `Role 
 const actionName = (action: string, joiner: string, name: string) => new RegExp(`^${action}\\s*${joiner} ${name}$`);
 const saveButton = (name: string) => screen.getByRole("button", { name: actionName("Save role", "for", name) });
 const resetButton = (name: string) => screen.getByRole("button", { name: actionName("Send reset link", "to", name) });
+const deleteButton = (name: string) => screen.getByRole("button", { name: new RegExp(`^Delete user\\s*${name}$`) });
+const cancelDeletionButton = (name: string) =>
+  screen.getByRole("button", { name: actionName("Cancel deletion", "of", name) });
 const click = (el: HTMLElement) => act(async () => fireEvent.click(el));
 
 function deferred() {
@@ -353,5 +356,103 @@ describe("<AdminUserTable /> pending state", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await act(async () => next.resolve(json(202, {})));
+  });
+});
+
+describe("<AdminUserTable /> deleting a user", () => {
+  const DUE = "2026-12-26T12:00:00Z";
+  const leaving: AdminUserRow = { ...joe, deletionDueAt: DUE };
+
+  it("asks first, then POSTs to the deletion endpoint with the CSRF token", async () => {
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal("confirm", confirm);
+    fetchMock.mockResolvedValueOnce(json(202, { deletionDueAt: DUE }));
+    renderTable({ csrfToken: "tok-123" });
+
+    await click(deleteButton("Joe Smith"));
+
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("erased after 21 days"));
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(`/api/admin/users/${joe.id}/deletion`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "x-csrf-token": "tok-123" },
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Joe Smith will be deleted on 26 Dec 2026.");
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("does nothing when the admin does not confirm", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => false));
+    renderTable();
+
+    await click(deleteButton("Joe Smith"));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's reason when deletion is refused", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => true));
+    fetchMock.mockResolvedValueOnce(json(409, { error: "last_admin", message: "There must always be at least one active admin." }));
+    renderTable();
+
+    await click(deleteButton("Site Admin"));
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Could not delete Site Admin.");
+    expect(alert).toHaveTextContent("There must always be at least one active admin.");
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("shows when a pending account will be deleted and allows only cancelling", () => {
+    renderTable({ users: [leaving] });
+
+    expect(within(rowFor("Joe Smith")).getByText("Deleting on 26 Dec 2026")).toBeInTheDocument();
+    expect(saveButton("Joe Smith")).toBeDisabled();
+    expect(resetButton("Joe Smith")).toBeDisabled();
+    expect(roleSelect("Joe Smith")).toBeDisabled();
+    expect(cancelDeletionButton("Joe Smith")).toBeEnabled();
+  });
+
+  it("cancels without asking, using DELETE", async () => {
+    const confirm = vi.fn();
+    vi.stubGlobal("confirm", confirm);
+    fetchMock.mockResolvedValueOnce(json(200, { ok: true }));
+    renderTable({ users: [leaving] });
+
+    await click(cancelDeletionButton("Joe Smith"));
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      `/api/admin/users/${joe.id}/deletion`,
+      expect.objectContaining({ method: "DELETE" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Deletion of Joe Smith cancelled.");
+    expect(refresh).toHaveBeenCalled();
+  });
+});
+
+describe("<AdminUserTable /> paging", () => {
+  const pager = () => screen.getByRole("navigation", { name: "User pages" });
+
+  it("is hidden when everything fits on one page", () => {
+    renderTable({ page: 1, pageSize: 50, total: 3 });
+    expect(screen.queryByRole("navigation", { name: "User pages" })).not.toBeInTheDocument();
+  });
+
+  it("shows the current page and links that keep the filters", () => {
+    renderTable({ page: 2, pageSize: 50, total: 160, filters: { q: "smith", role: "student" } });
+
+    expect(within(pager()).getByText("Page 2 of 4")).toHaveAttribute("aria-current", "page");
+    expect(within(pager()).getByRole("link", { name: "Previous" })).toHaveAttribute("href", "/admin/users?q=smith&role=student");
+    expect(within(pager()).getByRole("link", { name: "Next" })).toHaveAttribute(
+      "href",
+      "/admin/users?q=smith&role=student&page=3",
+    );
+  });
+
+  it("disables Next on the last page", () => {
+    renderTable({ page: 4, pageSize: 50, total: 160 });
+    expect(within(pager()).queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+    expect(within(pager()).getByText("Next").closest("li")).toHaveClass("disabled");
   });
 });
