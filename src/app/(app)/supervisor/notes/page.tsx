@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: "Supervisor Notes" };
 
 export default async function Page() {
   await requirePageSession();
-  redirect("/comments-preview");
+  redirect("/supervisor/activity");
 }

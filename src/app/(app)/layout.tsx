@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 };
 
 const navigationByRole: Record<UserRole, AppNavLink[]> = {
-  student: [{ href: "/student/notes", label: "My notes" }],
-  supervisor: [{ href: "/supervisor/notes", label: "Supervisor notes" }],
+  student: [{ href: "/dashboard", label: "My teams" }],
+  supervisor: [{ href: "/supervisor/activity", label: "Activity" }],
   admin: [],
 };
 

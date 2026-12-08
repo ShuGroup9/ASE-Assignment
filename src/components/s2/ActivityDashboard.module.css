@@ -43,6 +43,12 @@
   cursor: not-allowed;
 }
 
+.discussion {
+  max-width: 60rem;
+  margin-inline: auto;
+  text-align: start;
+}
+
 @media (max-width: 767px) {
   .selectors {
     flex-direction: column;

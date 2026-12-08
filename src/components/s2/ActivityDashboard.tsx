@@ -1,15 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { getAlertLevel} from "@/lib/s2/alert-service";
 
 import AlertRuleConfiguration from "@/components/s2/AlertRuleConfiguration";
 import SupervisorNotifications from "@/components/s2/SupervisorNotifications";
+import TeamDiscussion from "@/app/(app)/supervisor/activity/TeamDiscussion";
+import type { CommentUser } from "@/components/s4/types";
 import type { SupervisorAlert, ActivityMetric, ActivityTimeWindow } from "@/lib/s2/alert-types";
 import styles from "@/components/s2/ActivityDashboard.module.css";
 import {saveAlertConfiguration,evaluateActivity,acknowledgeAlert} from "@/lib/s2/alert-actions";
 
+const tabs = [
+  { id: "activity", label: "Activity" },
+  { id: "notes", label: "Notes and comments" },
+] as const;
+
 interface ActivityDashboardProps {
+  viewer: CommentUser;
   notifications: SupervisorAlert[];
   projects: {
     projectId: number;
@@ -48,7 +56,11 @@ export default function ActivityDashboard({
   teamActivities,
   projectRules,
   notifications,
+  viewer,
 }: ActivityDashboardProps) {
+  const tabId = useId();
+  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]["id"]>("activity");
+  const [openedNotes, setOpenedNotes] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
     projects[0]?.projectId ?? null
@@ -74,10 +86,22 @@ const timeWindowDays: ActivityTimeWindow =
   const availableTeams = teams.filter(
     (team) => team.projectId === selectedProjectId
   );
+  const selectedTeam = availableTeams.find((team) => team.teamId === selectedTeamId);
   const [saveError, setSaveError] = useState("");
   const selectedActivity = teamActivities.find(
     (team) => team.teamId === selectedTeamId
   )?.activity ?? [];
+
+  function selectTab(tab: (typeof tabs)[number]["id"]) {
+    setActiveTab(tab);
+    if (tab === "notes") setOpenedNotes(true);
+  }
+
+  function resetTabs() {
+    setActiveTab("activity");
+    setOpenedNotes(false);
+  }
+
   return (
     <main className="container mt-5 text-center">
       <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
@@ -183,6 +207,7 @@ const timeWindowDays: ActivityTimeWindow =
                 e.target.value ? Number(e.target.value) : null
               );
               setSelectedTeamId(null);
+              resetTabs();
             }}
           >
             <option value="">Select a project</option>
@@ -209,6 +234,7 @@ const timeWindowDays: ActivityTimeWindow =
               setSelectedTeamId(
                 e.target.value ? Number(e.target.value) : null
               );
+              if (!e.target.value) resetTabs();
             }}
           >
             <option value="">
@@ -228,6 +254,51 @@ const timeWindowDays: ActivityTimeWindow =
         </div>
       </div>
 
+      {selectedTeam && (
+        <div
+          className="nav nav-tabs mb-4"
+          role="tablist"
+          aria-label="Team activity views"
+          onKeyDown={(event) => {
+            const current = tabs.findIndex(({ id }) => id === activeTab);
+            const last = tabs.length - 1;
+            let next: number;
+            switch (event.key) {
+              case "ArrowLeft": next = current === 0 ? last : current - 1; break;
+              case "ArrowRight": next = current === last ? 0 : current + 1; break;
+              case "Home": next = 0; break;
+              case "End": next = last; break;
+              default: return;
+            }
+            event.preventDefault();
+            selectTab(tabs[next].id);
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+          }}
+        >
+          {tabs.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              id={tabId + "-" + id + "-tab"}
+              className={"nav-link" + (id === activeTab ? " active" : "")}
+              role="tab"
+              aria-selected={id === activeTab}
+              aria-controls={tabId + "-" + id + "-panel"}
+              tabIndex={id === activeTab ? 0 : -1}
+              onClick={() => selectTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div
+        id={tabId + "-activity-panel"}
+        role={selectedTeam ? "tabpanel" : undefined}
+        aria-labelledby={selectedTeam ? tabId + "-activity-tab" : undefined}
+        hidden={activeTab !== "activity"}
+      >
       <p>View recorded student activity over the last {timeWindowDays} days.</p>
 
       <div
@@ -277,6 +348,25 @@ const timeWindowDays: ActivityTimeWindow =
 <p className="small text-secondary d-md-none">
   Swipe horizontally to view all columns.
 </p>
+      </div>
+      {selectedTeam && (
+        <div
+          id={tabId + "-notes-panel"}
+          role="tabpanel"
+          aria-labelledby={tabId + "-notes-tab"}
+          hidden={activeTab !== "notes"}
+          className={styles.discussion}
+        >
+          {openedNotes && (
+            <TeamDiscussion
+              key={selectedTeam.teamId}
+              projectId={selectedTeam.projectId}
+              teamId={selectedTeam.teamId}
+              viewer={viewer}
+            />
+          )}
+        </div>
+      )}
     </main>
   );
 }

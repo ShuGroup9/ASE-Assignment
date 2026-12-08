@@ -11,5 +11,5 @@ export default async function Page() {
     await record({ action: "ACCESS", targetType: "page", targetId: "/student/notes", outcome: "denied" }, session);
     forbidden();
   }
-  redirect("/comments-preview");
+  redirect("/dashboard");
 }

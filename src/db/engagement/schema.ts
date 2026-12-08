@@ -4,8 +4,9 @@
 
 /** team_member: added by S1 for AccessPolicy (read-only from S1). Owner of the table: S2. */
 
-import { check, integer, pgTable, serial, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, integer, jsonb, pgTable, serial, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { Comment } from "@/components/s4/types";
 
 export const exampleItem = pgTable("example_item", {
   id: serial("id").primaryKey(),
@@ -28,6 +29,10 @@ export const teamMember = pgTable("team_member", {
   id: serial("id").primaryKey(),
   teamId: integer("team_id").notNull().references(() => team.id, { onDelete: "cascade" }),
   userId: uuid("user_id").notNull(),
+});
+export const teamDiscussion = pgTable("team_discussion", {
+  teamId: integer("team_id").primaryKey().references(() => team.id, { onDelete: "cascade" }),
+  comments: jsonb("comments").$type<Comment[]>().notNull().default([]),
 });
 export const alertRule = pgTable("alert_rule", {
   id: serial("id").primaryKey(),
