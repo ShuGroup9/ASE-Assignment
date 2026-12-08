@@ -5,6 +5,8 @@
  * @slice Shared
  */
 
+/* LEGAL NOTICE: This is a template for a terms of use document and should be reviewed against legal requirements. */
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GITHUB_REPO_URL } from "@/components/layout/app-footer";

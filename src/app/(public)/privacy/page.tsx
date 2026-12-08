@@ -5,6 +5,8 @@
  * @slice Shared
  */
 
+/* LEGAL NOTICE: This is a template for a privacy policy and should be reviewed against legal requirements. */
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DELETION_GRACE_DAYS, RESET_TOKEN_TTL_MS } from "@/lib/auth/config";
