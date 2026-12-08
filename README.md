@@ -55,6 +55,7 @@ pnpm dev
 
 - [Testing guide](docs/testing.md): types of tests and how to run them
 - [Database guide](docs/database.md): how the database is set up, and all its quirks
+- [Tool connections guide](docs/tool-connections.md): GitHub/Trello connections, sync, and reading activity (S3)
 
 ## Contributing
 

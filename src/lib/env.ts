@@ -18,6 +18,9 @@ const vaultKey = z
   .refine((s) => Buffer.from(s, "base64").length === 32, "TOKEN_VAULT_KEY must be base64 of exactly 32 bytes")
   .optional();
 
+/** `KEY=` in an env file means "not set". */
+const blankAsUnset = <T extends z.ZodType>(inner: T) => z.preprocess((v) => (v === "" ? undefined : v), inner);
+
 const schema = z
   .object({
     DEPLOY_ENV: z.enum(["local", "ci", "staging", "production"]).default("local"),
@@ -26,6 +29,14 @@ const schema = z
     MAIL_FROM: z.string().default("ASE Assignment <no-reply@app.local>"),
     APP_BASE_URL: z.url().default("http://localhost:3000"),
     TOKEN_VAULT_KEY: vaultKey,
+    // S3 tool connections. Without the provider keys that tool can't be connected (unless in demo mode).
+    GITHUB_CLIENT_ID: blankAsUnset(z.string().optional()),
+    GITHUB_CLIENT_SECRET: blankAsUnset(z.string().optional()),
+    TRELLO_API_KEY: blankAsUnset(z.string().optional()),
+    /** Minutes between scheduled syncs inside the app server; unset = no in-app schedule (use `pnpm s3:sync`). */
+    S3_SYNC_INTERVAL_MINUTES: blankAsUnset(z.coerce.number().int().min(5).optional()),
+    /** Demo mode: no real GitHub/Trello calls (S3 uses generated activity), no real emails. Local/CI only. */
+    S2_DEMO_MODE: blankAsUnset(z.stringbool().default(false)),
     // <NAME>_DATABASE_URL for every database in src/db/databases.ts
     ...databaseUrlVars,
   })
@@ -42,6 +53,12 @@ const schema = z
       APP_BASE_URL: raw.APP_BASE_URL,
       /** AES-256 key for OAuth tokens (src/lib/auth/token-vault.ts). Never log it. */
       TOKEN_VAULT_KEY: raw.TOKEN_VAULT_KEY,
+      GITHUB_CLIENT_ID: raw.GITHUB_CLIENT_ID,
+      GITHUB_CLIENT_SECRET: raw.GITHUB_CLIENT_SECRET,
+      TRELLO_API_KEY: raw.TRELLO_API_KEY,
+      S3_SYNC_INTERVAL_MINUTES: raw.S3_SYNC_INTERVAL_MINUTES,
+      /** S3 fakes GitHub/Trello only in demo mode on local/ci; never on staging/production. */
+      S3_FAKE_TOOLS: raw.S2_DEMO_MODE && (raw.DEPLOY_ENV === "local" || raw.DEPLOY_ENV === "ci"),
       /** Connection string per database, e.g. databaseUrls.auth */
       databaseUrls,
     };
