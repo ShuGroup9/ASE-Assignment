@@ -5,16 +5,25 @@
  * @slice Slice1
  */
 
+import Link from "next/link";
+
 export default function Home() {
   return (
     <>
-      <h1>NOTE!</h1>
-      <div className="card">
-        <div className="card-body">
-          <p>This page can be accessed by anyone.</p>
-          <p>This page is rendered on the server for every request (no page caching).</p>
+      <section className="py-5 lg:col-8" aria-labelledby="home-title">
+        <h1 id="home-title" className="fs-4xl fw-bold mb-3">
+          Fair credit for everyone in a group project
+        </h1>
+        <p className="fs-xl fg-2 mb-4">
+          EngageTrack 2.0 tracks each student&rsquo;s contribution to group software projects, so supervisors can see who
+          did what and help teams before problems grow.
+        </p>
+        <div className="d-flex flex-wrap gap-3">
+          <Link className="btn-solid theme-primary" href="/sign-in">
+            Sign in
+          </Link>
         </div>
-      </div>
+      </section>
     </>
   );
 }

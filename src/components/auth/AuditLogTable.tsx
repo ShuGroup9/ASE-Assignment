@@ -10,6 +10,9 @@ import Link from "next/link";
 import type { AuditOutcome, UserRole } from "@/db/auth/schema";
 import { ROLE_LABELS } from "./roles";
 
+/** Page sizes the admin can pick; the first is the default and is left out of URLs. */
+export const AUDIT_PAGE_SIZES = [50, 100, 200] as const;
+
 export interface AuditLogRow {
   id: number;
   /** ISO timestamp. */
@@ -72,6 +75,7 @@ export function AuditLogTable({
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+    if (pageSize !== AUDIT_PAGE_SIZES[0]) params.set("pageSize", String(pageSize));
     if (target > 1) params.set("page", String(target));
     const query = params.toString();
     return query ? `${basePath}?${query}` : basePath;
@@ -110,6 +114,14 @@ export function AuditLogTable({
           <label className="form-label" htmlFor="audit-to">To</label>
           <input id="audit-to" className="form-control" type="date" name="to" defaultValue={filters.to} />
         </div>
+        <div className="form-field filter-date">
+          <label className="form-label" htmlFor="audit-page-size">Per page</label>
+          <select id="audit-page-size" className="form-control" name="pageSize" defaultValue={String(pageSize)}>
+            {AUDIT_PAGE_SIZES.map((size) => (
+              <option key={size} value={size}>{size}</option>
+            ))}
+          </select>
+        </div>
         <button type="submit" className="btn-solid theme-primary">Apply filters</button>
       </form>
 
@@ -118,7 +130,7 @@ export function AuditLogTable({
       </p>
 
       <div className="table-responsive table-card mb-4">
-        <table className="table align-middle" aria-describedby="audit-summary">
+        <table className="table md:table-stacked align-middle" aria-describedby="audit-summary">
           <thead>
             <tr>
               <th scope="col">Time (UTC)</th>
@@ -137,14 +149,14 @@ export function AuditLogTable({
             ) : null}
             {entries.map((entry) => (
               <tr key={entry.id}>
-                <td>
+                <td data-cell="Time (UTC)">
                   <time dateTime={entry.occurredAt}>{formatUtc(entry.occurredAt)}</time>
                 </td>
-                <td>{entry.user ?? "-"}</td>
-                <td>{entry.role ? ROLE_LABELS[entry.role] : "-"}</td>
-                <td>{entry.action}</td>
-                <td>{entry.target ?? "-"}</td>
-                <td>
+                <td data-cell="User">{entry.user ?? "-"}</td>
+                <td data-cell="Role">{entry.role ? ROLE_LABELS[entry.role] : "-"}</td>
+                <td data-cell="Action">{entry.action}</td>
+                <td data-cell="Target" className="text-break">{entry.target ?? "-"}</td>
+                <td data-cell="Outcome">
                   <span className="d-inline-flex align-items-center gap-2">
                     {entry.outcome === "success" ? <CheckIcon /> : <CrossIcon />}
                     {OUTCOME_LABELS[entry.outcome]}

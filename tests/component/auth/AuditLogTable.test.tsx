@@ -240,3 +240,21 @@ describe("<AuditLogTable /> pagination", () => {
     expect(within(pager()).getByRole("link", { name: "Next" })).toHaveAttribute("href", "/internal/audit?page=2");
   });
 });
+
+describe("<AuditLogTable /> page size", () => {
+  it("offers 50, 100 and 200 per page and shows the current size", () => {
+    renderTable({ pageSize: 100 });
+
+    const select = screen.getByRole("combobox", { name: "Per page" });
+    expect(select).toHaveAttribute("name", "pageSize");
+    expect(select).toHaveValue("100");
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["50", "100", "200"]);
+  });
+
+  it("keeps a non-default page size in page links", () => {
+    renderTable({ page: 1, pageSize: 100, total: 250 });
+
+    expect(within(pager()).getByRole("link", { name: "Next" })).toHaveAttribute("href", "/admin/audit?pageSize=100&page=2");
+    expect(screen.getByText("Showing 1-100 of 250 entries, newest first")).toBeInTheDocument();
+  });
+});

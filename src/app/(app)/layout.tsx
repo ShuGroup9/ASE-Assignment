@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import React from "react";
 import AppShell, { type AppNavLink } from "@/components/layout/app-shell";
 import RootDocument from "@/components/layout/root-document";
+import AppFooter from "@/components/layout/app-footer";
 import SessionTimeoutDialog from "@/components/auth/SessionTimeoutDialog";
 import SignOutButton from "@/components/auth/SignOutButton";
 import type { UserRole } from "@/db/auth/schema";
@@ -39,6 +40,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         homeHref="/dashboard"
         navigation={navigationByRole[role]}
         actions={<SignOutButton csrfToken={csrfToken} />}
+        footer={<AppFooter />}
       >
         {children}
       </AppShell>

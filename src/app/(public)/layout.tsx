@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import React from "react";
 import AppShell from "@/components/layout/app-shell";
 import RootDocument from "@/components/layout/root-document";
+import AppFooter from "@/components/layout/app-footer";
 import SignInLink from "@/components/auth/SignInLink";
 
 // No page caching; every page is server-rendered per request, nothing is pre-rendered.
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 export default function PublicLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <RootDocument>
-      <AppShell productName="EngageTrack 2.0" actions={<SignInLink />}>
+      <AppShell productName="EngageTrack 2.0" actions={<SignInLink />} footer={<AppFooter />}>
         {children}
       </AppShell>
     </RootDocument>

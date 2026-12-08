@@ -1,11 +1,12 @@
-.notificationLayout {
-    position: absolute;
-    left: 0;
-    top: calc(100% + 8px);
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    z-index: 1000;
+.notificationLayout{
+    position:absolute;
+    top:calc(100% + 8px);
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    z-index:1000;
 }
 
 .notificationPanel {
@@ -116,28 +117,47 @@
     margin-bottom: 6px;
 }
 
-@media (max-width: 1199px) {
-    .notificationLayout {
-        position: static;
-        flex-direction: column;
-        width: 100%;
-        margin-top: 8px;
+@media(max-width:1199px){
+    .notificationLayout{
+        position:static;
+        left:auto;
+        right:auto;
+        transform:none;
+        flex-direction:column;
+        align-items:center;
+        width:100%;
+        margin-top:8px;
     }
 
-    .notificationPanel {
-        width: 100%;
-        max-width: 100%;
-        max-height: none;
+    .notificationPanel{
+        position:static;
+        transform:none;
+        width:100%;
+        max-width:350px;
+        max-height:none;
+        overflow-y:visible;
+        margin:0 auto;
     }
 
-    .notificationWrapper {
-        width: 100%;
-        min-width: 0;
+    .notificationWrapper{
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        width:100%;
+        min-width:0;
     }
 
-    .alertDetails {
-        width: 230px;
-        max-width: 100%;
-        align-self: center;
+    .alertDetails{
+        position:static;
+        transform:none;
+        width:230px;
+        max-width:100%;
+        align-self:center;
+    }
+}
+
+@media(max-width:575px){
+    .notificationPanel{
+        max-width:100%;
     }
 }

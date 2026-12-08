@@ -8,6 +8,41 @@
       "when": 1794916301908,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796238984375,
+      "tag": "0001_add_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796239335427,
+      "tag": "0002_add_project",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796239632924,
+      "tag": "0003_add_alert_rule",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796239860861,
+      "tag": "0004_add_supervisor_alert",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796255322456,
+      "tag": "0005_add_demo_activity",
+      "breakpoints": true
     }
   ]
 }

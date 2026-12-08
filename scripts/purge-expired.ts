@@ -10,7 +10,10 @@ import { purgeExpired } from "@/lib/auth/purge-expired";
 
 purgeExpired()
   .then((result) => {
-    console.log(`[purge-expired] deleted ${result.sessions} sessions, ${result.attempts} login attempts, ${result.resetTokens} reset tokens`);
+    console.log(
+      `[purge-expired] deleted ${result.sessions} sessions, ${result.attempts} login attempts, ` +
+        `${result.resetTokens} reset tokens; erased ${result.erasedUsers} accounts`,
+    );
     process.exit(0);
   })
   .catch((err) => {

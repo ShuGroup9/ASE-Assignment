@@ -1,7 +1,8 @@
 .configPanel{
     position:absolute;
     top:calc(100% + 8px);
-    left:220px;
+   left:auto;
+    right:0;
     width:350px;
     max-width:calc(100vw - 32px);
     max-height:75dvh;
