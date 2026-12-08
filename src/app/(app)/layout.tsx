@@ -8,10 +8,11 @@
 
 import type { Metadata } from "next";
 import React from "react";
-import AppShell from "@/components/layout/app-shell";
+import AppShell, { type AppNavLink } from "@/components/layout/app-shell";
 import RootDocument from "@/components/layout/root-document";
 import SessionTimeoutDialog from "@/components/auth/SessionTimeoutDialog";
 import SignOutButton from "@/components/auth/SignOutButton";
+import type { UserRole } from "@/db/auth/schema";
 import { requirePageSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -23,11 +24,22 @@ export const metadata: Metadata = {
   description: "Service for education sector; tracking individual contributions to a group software projects.",
 };
 
+const navigationByRole: Record<UserRole, AppNavLink[]> = {
+  student: [{ href: "/student/notes", label: "My notes" }],
+  supervisor: [{ href: "/supervisor/notes", label: "Supervisor notes" }],
+  admin: [],
+};
+
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { csrfToken } = await requirePageSession();
+  const { csrfToken, role } = await requirePageSession();
   return (
     <RootDocument>
-      <AppShell productName="EngageTrack 2.0" homeHref="/dashboard" actions={<SignOutButton csrfToken={csrfToken} />}>
+      <AppShell
+        productName="EngageTrack 2.0"
+        homeHref="/dashboard"
+        navigation={navigationByRole[role]}
+        actions={<SignOutButton csrfToken={csrfToken} />}
+      >
         {children}
       </AppShell>
       <SessionTimeoutDialog csrfToken={csrfToken} />
