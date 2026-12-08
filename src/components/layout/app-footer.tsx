@@ -17,7 +17,7 @@ export interface AppFooterProps {
 
 export function AppFooter({ productName = "EngageTrack 2.0", year = new Date().getFullYear() }: AppFooterProps) {
   return (
-    <footer className="border-top bg-1 fg-2 fs-sm mt-auto">
+    <footer className="site-footer border-top bg-1 fg-2 fs-sm mt-auto">
       <div className="container py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span>
           &copy; {year} {productName}
