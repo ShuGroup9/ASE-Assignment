@@ -7,7 +7,8 @@ import { getTeamStudents, getTeamById } from "@/lib/s2/team-repository";
 export async function getTeamActivity(
   projectId: number,
   teamId: number,
-  timeWindowDays: number = 7
+  timeWindowDays: number = 7,
+  { allowIncomplete = false }: { allowIncomplete?: boolean } = {},
 ) {
   const selectedTeam = await getTeamById(teamId);
 
@@ -33,7 +34,7 @@ export async function getTeamActivity(
         inArray(demoActivity.studentId, studentIds)
       )
     );
-    if (activity.length !== studentIds.length) {
+    if (!allowIncomplete && activity.length !== studentIds.length) {
       throw new Error(
         `Incomplete activity data for the selected ${timeWindowDays}-day window`
       );
