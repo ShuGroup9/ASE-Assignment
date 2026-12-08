@@ -61,6 +61,9 @@ const PUBLIC_PATHS = ["/", "/sign-in", "/reset-password", "/privacy", "/terms", 
 const PAGE_ROLES: [prefix: string, roles: readonly UserRole[]][] = [
   ["/admin", ["admin"]],
   ["/supervisor", ["supervisor"]],
+  // S3: a student's own tool connections and activity timeline.
+  ["/connections", ["student"]],
+  ["/activity", ["student"]],
 ];
 const DEFAULT_PAGE_ROLES: readonly UserRole[] = ["student", "supervisor"];
 

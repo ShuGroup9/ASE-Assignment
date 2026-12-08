@@ -17,6 +17,7 @@ import { assertNotLastAdmin, findUser } from "./admin";
 import { record } from "./audit";
 import { DELETION_GRACE_DAYS } from "./config";
 import { emailHash, hashPassword, randomToken } from "./crypto";
+import { eraseToolData } from "@/lib/s3/erasure";
 import { HttpError } from "./http";
 import { revokeAllSessions, type SessionInfo } from "./session";
 
@@ -51,10 +52,14 @@ export async function cancelDeletion(actor: SessionInfo, userId: string): Promis
   await record({ action: "USER_DELETION_CANCELLED", targetType: "user", targetId: userId, outcome: "success" }, actor);
 }
 
-type Dbs = { auth: Database<"auth">; session: Database<"session"> };
+/** `engagement` is optional so callers that only touch auth/session (e.g. tests) can leave it out. */
+type Dbs = { auth: Database<"auth">; session: Database<"session">; engagement?: Database<"engagement"> };
 
 /** Erase every account whose grace period has ended. Run by the purge job. Returns how many were erased. */
-export async function eraseDueUsers(now = new Date(), dbs: Dbs = { auth: db("auth"), session: db("session") }): Promise<number> {
+export async function eraseDueUsers(
+  now = new Date(),
+  dbs: Dbs = { auth: db("auth"), session: db("session"), engagement: db("engagement") },
+): Promise<number> {
   const due = await dbs.auth
     .select({ id: user.id, email: user.email })
     .from(user)
@@ -88,6 +93,8 @@ async function eraseUser(target: { id: string; email: string }, now: Date, dbs: 
   await dbs.session.delete(session).where(eq(session.userId, target.id));
 
   // engagement_db: when S2-S4 store per-user data, delete or anonymise it here too.
+  // S3: activity, tool connections, sync history and consents.
+  if (dbs.engagement) await eraseToolData(target.id, dbs.engagement);
 
   await record({ action: "USER_ERASED", targetType: "user", targetId: target.id, outcome: "success" }, null, dbs.auth);
 }

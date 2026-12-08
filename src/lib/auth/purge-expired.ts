@@ -25,7 +25,11 @@ export interface PurgeResult {
 /** Tests pass their own clients; the app uses the shared ones. */
 export async function purgeExpired(
   now = new Date(),
-  dbs: { auth: Database<"auth">; session: Database<"session"> } = { auth: db("auth"), session: db("session") },
+  dbs: { auth: Database<"auth">; session: Database<"session">; engagement?: Database<"engagement"> } = {
+    auth: db("auth"),
+    session: db("session"),
+    engagement: db("engagement"),
+  },
 ): Promise<PurgeResult> {
   const dayAgo = new Date(now.getTime() - DAY_MS);
   const hourAgo = new Date(now.getTime() - 3600000);

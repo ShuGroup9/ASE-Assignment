@@ -44,4 +44,20 @@ describe("loadEnv", () => {
   it("rejects an unknown DEPLOY_ENV (typo protection)", () => {
     expect(() => loadEnv({ DEPLOY_ENV: "prod" })).toThrow();
   });
+
+  it("treats blank S3 settings as unset", () => {
+    const env = loadEnv({ GITHUB_CLIENT_ID: "", TRELLO_API_KEY: "", S3_SYNC_INTERVAL_MINUTES: "" });
+    expect(env.GITHUB_CLIENT_ID).toBeUndefined();
+    expect(env.TRELLO_API_KEY).toBeUndefined();
+    expect(env.S3_SYNC_INTERVAL_MINUTES).toBeUndefined();
+    expect(loadEnv({ S3_SYNC_INTERVAL_MINUTES: "30" }).S3_SYNC_INTERVAL_MINUTES).toBe(30);
+    expect(() => loadEnv({ S3_SYNC_INTERVAL_MINUTES: "1" })).toThrow();
+  });
+
+  it("fakes GitHub/Trello only in demo mode on local or ci", () => {
+    expect(loadEnv({}).S3_FAKE_TOOLS).toBe(false);
+    expect(loadEnv({ S2_DEMO_MODE: "true" }).S3_FAKE_TOOLS).toBe(true);
+    expect(loadEnv({ DEPLOY_ENV: "ci", S2_DEMO_MODE: "true" }).S3_FAKE_TOOLS).toBe(true);
+    expect(loadEnv({ DEPLOY_ENV: "production", ...allDatabases, TOKEN_VAULT_KEY: Buffer.alloc(32).toString("base64"), S2_DEMO_MODE: "true" }).S3_FAKE_TOOLS).toBe(false);
+  });
 });
