@@ -68,6 +68,10 @@ export const user = pgTable(
     /** Argon2id PHC string, e.g. $argon2id$v=19$m=19456,t=2,p=1$... */
     passwordHash: text("password_hash").notNull(),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
+    /** Set by an admin: the account is disabled now and erased at this time unless the deletion is cancelled. */
+    deletionDueAt: timestamptz("deletion_due_at"),
+    /** Set once personal data has been erased; the row stays as a tombstone so audit entries still resolve. */
+    erasedAt: timestamptz("erased_at"),
   },
   (t) => [
     check("app_user_email_lowercase", sql`${t.email} = lower(${t.email})`),
@@ -104,6 +108,7 @@ export const passwordResetToken = pgTable(
     userId: uuid("user_id").notNull().references(() => user.id),
     tokenHash: char("token_hash", { length: 64 }).notNull().unique(),
     createdBy: uuid("created_by").notNull().references(() => user.id),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
     expiresAt: timestamptz("expires_at").notNull(),
     usedAt: timestamptz("used_at"),
   },

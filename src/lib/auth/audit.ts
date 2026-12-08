@@ -7,10 +7,10 @@
 
 import "server-only";
 import { and, count, desc, eq, gte, ilike, lt, type SQL } from "drizzle-orm";
-import { db } from "@/db/client";
+import { db, type Database } from "@/db/client";
 import { auditEvent, user, type AuditOutcome, type AuditSource, type UserRole } from "@/db/auth/schema";
 import type { AuditLogRow } from "@/components/auth/AuditLogTable";
-import type { AuditAction } from "./config";
+import { AUDIT_ACTIONS, type AuditAction } from "./config";
 
 export interface AuditEventInput {
   action: AuditAction | (string & {});
@@ -28,9 +28,10 @@ export interface AuditActor {
 /**
  * Write one audit entry. Only the whitelisted fields are copied,
  * so nothing else (i.e. passwords, tokens) can get in.
+ * `database` is only for jobs and tests that bring their own client.
  */
-export async function record(event: AuditEventInput, actor?: AuditActor | null): Promise<void> {
-  await db("auth").insert(auditEvent).values({
+export async function record(event: AuditEventInput, actor?: AuditActor | null, database: Database<"auth"> = db("auth")): Promise<void> {
+  await database.insert(auditEvent).values({
     actorUserId: actor?.userId ?? null,
     actorRole: actor?.role ?? null,
     action: event.action.slice(0, 64),
@@ -94,4 +95,10 @@ export async function queryAudit(q: AuditQuery): Promise<{ rows: AuditLogRow[]; 
       outcome: r.outcome,
     })),
   };
+}
+
+/** Actions for the audit filter */
+export async function auditActions(): Promise<string[]> {
+  const rows = await db("auth").selectDistinct({ action: auditEvent.action }).from(auditEvent);
+  return [...new Set<string>([...AUDIT_ACTIONS, ...rows.map((r) => r.action)])].sort();
 }

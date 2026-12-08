@@ -102,10 +102,16 @@ export async function validateSessionToken(token: string, touch: boolean, now = 
 
   // Role and status come from the user row, so a role change applies on the next request.
   const [account] = await db("auth")
-    .select({ id: user.id, role: user.role, status: user.status, displayName: user.displayName })
+    .select({
+      id: user.id,
+      role: user.role,
+      status: user.status,
+      displayName: user.displayName,
+      deletionDueAt: user.deletionDueAt,
+    })
     .from(user)
     .where(eq(user.id, row.userId));
-  if (!account || account.status !== "active") {
+  if (!account || account.status !== "active" || account.deletionDueAt) {
     await revokeSession(token, now);
     return null;
   }
