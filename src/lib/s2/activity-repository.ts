@@ -33,6 +33,11 @@ export async function getTeamActivity(
         inArray(demoActivity.studentId, studentIds)
       )
     );
+    if (activity.length !== studentIds.length) {
+      throw new Error(
+        `Incomplete activity data for the selected ${timeWindowDays}-day window`
+      );
+    }
 
   return activity.map((record) => ({
     studentId: record.studentId,

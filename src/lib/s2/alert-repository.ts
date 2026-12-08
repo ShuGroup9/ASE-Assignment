@@ -33,6 +33,36 @@ export async function updateAlertRule(
     )
     .returning();
 }
+export async function updateProjectAlertConfiguration(
+  projectId: number,
+  metric: string,
+  redThreshold: number,
+  greenThreshold: number,
+  timeWindowDays: number
+) {
+  const rules = await getAlertRules(projectId);
+
+  if (rules.length !== 1) {
+    throw new Error("Expected one alert rule for this project");
+  }
+
+  return db("engagement")
+    .update(alertRule)
+    .set({
+      metric,
+      redThreshold,
+      greenThreshold,
+      timeWindowDays,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(alertRule.projectId, projectId),
+        eq(alertRule.id, rules[0].id)
+      )
+    )
+    .returning();
+}
 export async function getSupervisorAlerts(projectId: number) {
   return db("engagement")
     .select()
