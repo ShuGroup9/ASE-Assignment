@@ -31,13 +31,7 @@
     font-size:0.8rem;
 }
 
-.rulePreview{
-    background:var(--bs-tertiary-bg,#f5f5f5);
-    border:1px solid var(--bs-border-color);
-    border-radius:5px;
-    padding:8px;
-    font-size:0.8rem;
-}
+
 
 .rulePreview p{
     margin-bottom:3px;
