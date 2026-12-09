@@ -13,9 +13,9 @@ import {
 
 export type ActivityChartData = {
   label: string;
-  commits: number;
-  pullRequests: number;
-  trelloCards: number;
+  commits: number | null;
+  pullRequests: number | null;
+  trelloCards: number | null;
 };
 
 type ActivityChartProps = {

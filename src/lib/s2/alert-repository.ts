@@ -42,8 +42,21 @@ export async function updateProjectAlertConfiguration(
 ) {
   const rules = await getAlertRules(projectId);
 
-  if (rules.length !== 1) {
+  if (rules.length > 1) {
     throw new Error("Expected one alert rule for this project");
+  }
+
+  if (rules.length === 0) {
+    return db("engagement")
+      .insert(alertRule)
+      .values({
+        projectId,
+        metric,
+        redThreshold,
+        greenThreshold,
+        timeWindowDays,
+      })
+      .returning();
   }
 
   return db("engagement")

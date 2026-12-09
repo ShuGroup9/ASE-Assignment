@@ -1,6 +1,5 @@
 "use server";
 
-import { requireDemoSupervisorAccess } from "@/lib/s2/demo-supervisor";
 import { requireRole } from "@/lib/auth/session";
 import { getSupervisorTeams, getTeamStudents } from "@/lib/s2/team-repository";
 import { updateProjectAlertConfiguration, getSupervisorAlerts, acknowledgeSupervisorAlert } from "@/lib/s2/alert-repository";
@@ -9,7 +8,6 @@ import { evaluateProjectActivity } from "@/lib/s2/alert-evaluation";
 
 async function getActivitySupervisorId() {
   const { userId } = await requireRole(["supervisor"], "/supervisor/activity");
-  requireDemoSupervisorAccess();
   return userId;
 }
 import type { ActivityMetric, ActivityTimeWindow } from "@/lib/s2/alert-types";

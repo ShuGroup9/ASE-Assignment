@@ -57,6 +57,15 @@ const metricLabel = metricLabels[metric];
   const existingAlerts = await getSupervisorAlerts(projectId);
 
   for (const student of activity) {
+    const available =
+      metric === "trelloCards"
+        ? student.trelloAvailable
+        : student.githubAvailable;
+
+    if (!available) {
+      continue;
+    }
+
     const recordedActivity = student[metric];
 
     const level = getAlertLevel(
@@ -102,11 +111,21 @@ const metricLabel = metricLabels[metric];
     });
   }
 
-  return activity.map((student) => ({
-    ...student,level: getAlertLevel(
-      student[metric],
-      rule.redThreshold,
-      rule.greenThreshold
-    ),
-  }));
+  return activity.map((student) => {
+    const available =
+      metric === "trelloCards"
+        ? student.trelloAvailable
+        : student.githubAvailable;
+
+    return {
+      ...student,
+      level: available
+        ? getAlertLevel(
+            student[metric],
+            rule.redThreshold,
+            rule.greenThreshold
+          )
+        : "Unavailable",
+    };
+  });
 }
