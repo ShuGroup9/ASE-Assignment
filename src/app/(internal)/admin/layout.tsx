@@ -1,6 +1,6 @@
 /**
  * @file src/app/(internal)/admin/layout.tsx
- * @description Admin area layout; "EngageTrack 2.0 - Admin" title and Users / Audit log navigation.
+ * @description Admin area layout; "EngageTrack 2.0 - Admin" title and Users / Teams / Audit log navigation.
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Slice1
  */
@@ -17,6 +17,7 @@ import { requirePageSession } from "@/lib/auth/session";
 
 const NAVIGATION = [
   { href: "/admin/users", label: "Users" },
+  { href: "/admin/teams", label: "Teams" },
   { href: "/admin/audit", label: "Audit log" },
 ];
 

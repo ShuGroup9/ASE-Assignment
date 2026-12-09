@@ -27,6 +27,8 @@ export const LOCKOUT_MAX_FAILURES = 5;
 export const LOCKOUT_WINDOW_MS = 15 * MINUTE;
 
 export const RESET_TOKEN_TTL_MS = 30 * MINUTE;
+/** An invite link (new account: set your first password) stays valid longer than a reset link. */
+export const INVITE_TOKEN_TTL_MS = 72 * 60 * MINUTE;
 export const RESET_LINKS_PER_HOUR = 3;
 export const DELETION_GRACE_DAYS = 21;
 
@@ -47,6 +49,12 @@ export const AUDIT_ACTIONS = [
   "USER_DELETION_SCHEDULED",
   "USER_DELETION_CANCELLED",
   "USER_ERASED",
+  "USER_INVITED",
+  "PROJECT_CREATED",
+  "TEAM_CREATED",
+  "TEAM_DELETED",
+  "TEAM_MEMBER_ADDED",
+  "TEAM_MEMBER_REMOVED",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

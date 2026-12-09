@@ -16,12 +16,16 @@ export const MIN_PASSWORD_LENGTH = 12;
 
 export interface ResetPasswordFormProps {
   token: string;
+  /** "welcome": the link came from an invite (new account; first password). */
+  mode?: "reset" | "welcome";
 }
 
 type FieldErrors = { password?: string; confirm?: string };
 type FormError = "token_invalid" | "unknown" | null;
 
-export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
+export function ResetPasswordForm({ token, mode = "reset" }: ResetPasswordFormProps) {
+  const welcome = mode === "welcome";
+  const heading = welcome ? "Set your password" : "Reset password";
   const id = useId();
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -90,9 +94,13 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   if (formError === "token_invalid") {
     return (
       <div className="auth-panel">
-        <h1 className="mb-4">Reset password</h1>
-        <FormAlert ref={alertRef} tone="danger" title="This reset link has expired or has already been used.">
-          Ask an admin to send you a new reset link.
+        <h1 className="mb-4">{heading}</h1>
+        <FormAlert
+          ref={alertRef}
+          tone="danger"
+          title={welcome ? "This invite link has expired or has already been used." : "This reset link has expired or has already been used."}
+        >
+          {welcome ? "Ask an admin to send you a new link." : "Ask an admin to send you a new reset link."}
         </FormAlert>
         <p className="mt-4 mb-0">
           <Link href="/sign-in">Back to sign in</Link>
@@ -107,11 +115,12 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
   return (
     <div className="auth-panel">
-      <h1 className="mb-4">Reset password</h1>
+      <h1 className="mb-4">{heading}</h1>
+      {welcome ? <p className="mb-4">Welcome to EngageTrack 2.0. Choose a password to activate your account.</p> : null}
 
       {formError === "unknown" ? (
         <div className="mb-4">
-          <FormAlert ref={alertRef} tone="danger" title="We could not change your password.">
+          <FormAlert ref={alertRef} tone="danger" title={welcome ? "We could not set your password." : "We could not change your password."}>
             Something went wrong on our side. Try again in a moment.
           </FormAlert>
         </div>
@@ -170,7 +179,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
                 Saving...
               </>
             ) : (
-              "Set new password"
+              welcome ? "Set password" : "Set new password"
             )}
           </button>
         </div>

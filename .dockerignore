@@ -1,0 +1,29 @@
+.git
+.github
+.githooks
+.idea
+.vscode
+.DS_Store
+node_modules
+.next
+out
+reports
+coverage
+test-results
+playwright-report
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+infra/production/.env
+infra/production/secrets
+
+# Not needed to build or run the app.
+tests
+docs
+infra
+*.md
+!README.md

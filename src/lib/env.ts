@@ -26,6 +26,11 @@ const schema = z
     DEPLOY_ENV: z.enum(["local", "ci", "staging", "production"]).default("local"),
     SMTP_HOST: z.string().default("localhost"),
     SMTP_PORT: z.coerce.number().int().positive().default(1025),
+    /** true = TLS from the first byte (port 465). false = plain, upgraded with STARTTLS when offered (25/587). */
+    SMTP_SECURE: blankAsUnset(z.stringbool().default(false)),
+    /** SMTP login. When set, the password is only ever sent over TLS (STARTTLS is required). */
+    SMTP_USER: blankAsUnset(z.string().optional()),
+    SMTP_PASS: blankAsUnset(z.string().optional()),
     MAIL_FROM: z.string().default("ASE Assignment <no-reply@app.local>"),
     APP_BASE_URL: z.url().default("http://localhost:3000"),
     TOKEN_VAULT_KEY: vaultKey,
@@ -49,6 +54,10 @@ const schema = z
       DEPLOY_ENV: raw.DEPLOY_ENV,
       SMTP_HOST: raw.SMTP_HOST,
       SMTP_PORT: raw.SMTP_PORT,
+      SMTP_SECURE: raw.SMTP_SECURE,
+      SMTP_USER: raw.SMTP_USER,
+      /** Never log it. */
+      SMTP_PASS: raw.SMTP_PASS,
       MAIL_FROM: raw.MAIL_FROM,
       APP_BASE_URL: raw.APP_BASE_URL,
       /** AES-256 key for OAuth tokens (src/lib/auth/token-vault.ts). Never log it. */
@@ -75,6 +84,9 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     if (missing.length > 0) {
       throw new Error(`Refusing to start: ${missing.join(", ")} must be set when DEPLOY_ENV=production.`);
     }
+  }
+  if (!!env.SMTP_USER !== !!env.SMTP_PASS) {
+    throw new Error("Refusing to start: set both SMTP_USER and SMTP_PASS, or neither.");
   }
   if (!env.TOKEN_VAULT_KEY) {
     if (env.DEPLOY_ENV === "staging" || env.DEPLOY_ENV === "production") {

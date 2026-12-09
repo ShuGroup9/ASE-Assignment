@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-export default async function ResetPasswordPage({ params }: PageProps<"/reset-password/[token]">) {
+export default async function ResetPasswordPage({ params, searchParams }: PageProps<"/reset-password/[token]">) {
   const { token } = await params;
-  return <ResetPasswordForm token={token} />;
+  const welcome = (await searchParams).welcome === "1";
+  return <ResetPasswordForm token={token} mode={welcome ? "welcome" : "reset"} />;
 }
