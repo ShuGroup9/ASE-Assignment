@@ -51,7 +51,16 @@ it("links from the dashboard to the student's teams and shows members and discus
 it("shows the team's graph above its discussion and saves comments as the signed-in student", async () => {
   vi.mocked(findStudentTeam).mockResolvedValue(team);
   vi.mocked(getTeamActivity).mockResolvedValue([
-    { studentId: viewer.id, studentName: viewer.displayName, projectId: 1, commits: 4, pullRequests: 1, trelloCards: 2 },
+    {
+      studentId: viewer.id,
+      studentName: viewer.displayName,
+      projectId: 1,
+      commits: 4,
+      pullRequests: 1,
+      trelloCards: 2,
+      githubAvailable: true,
+      trelloAvailable: true,
+    },
   ]);
   vi.mocked(readTeamDiscussion).mockResolvedValue([]);
   const comment: Comment = {

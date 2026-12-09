@@ -38,6 +38,8 @@ interface ActivityDashboardProps {
       commits: number;
       pullRequests: number;
       trelloCards: number;
+      githubAvailable: boolean;
+      trelloAvailable: boolean;
     }[];
   }[];
   projectRules: {
@@ -307,9 +309,15 @@ const timeWindowDays: ActivityTimeWindow =
           timeWindowDays={timeWindowDays}
           data={selectedActivity.map((student) => ({
             label: student.studentName,
-            commits: student.commits,
-            pullRequests: student.pullRequests,
-            trelloCards: student.trelloCards,
+            commits: student.githubAvailable
+              ? student.commits
+              : null,
+            pullRequests: student.githubAvailable
+              ? student.pullRequests
+              : null,
+            trelloCards: student.trelloAvailable
+              ? student.trelloCards
+              : null,
           }))}
         />
       )}
@@ -335,18 +343,25 @@ const timeWindowDays: ActivityTimeWindow =
     </thead>
     <tbody>
       {selectedActivity.map((student) => {
-        const level = getAlertLevel(
-          student[metric],
-          redThreshold,
-          greenThreshold
-        );
+        const available =
+          metric === "trelloCards"
+            ? student.trelloAvailable
+            : student.githubAvailable;
+
+        const level = available
+          ? getAlertLevel(
+              student[metric],
+              redThreshold,
+              greenThreshold
+            )
+          : "Unavailable";
 
         return (
           <tr key={student.studentId}>
             <th scope="row">{student.studentName}</th>
-            <td>{student.commits}</td>
-            <td>{student.pullRequests}</td>
-            <td>{student.trelloCards}</td>
+            <td>{student.githubAvailable ? student.commits : "—"}</td>
+            <td>{student.githubAvailable ? student.pullRequests : "—"}</td>
+            <td>{student.trelloAvailable ? student.trelloCards : "—"}</td>
             <td>
               <span className={`badge ${level === "Red" ? "bg-danger": level === "Amber"? "bg-warning text-dark": "bg-success"}`}>
                 {level}

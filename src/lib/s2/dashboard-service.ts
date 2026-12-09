@@ -1,5 +1,4 @@
 import "server-only";
-import { requireDemoSupervisorAccess } from "@/lib/s2/demo-supervisor";
 import { getSupervisorTeams } from "@/lib/s2/team-repository";
 import { getTeamActivity } from "@/lib/s2/activity-repository";
 import { getAlertRules, getSupervisorAlerts } from "@/lib/s2/alert-repository";
@@ -7,7 +6,7 @@ import { getTeamStudents } from "@/lib/s2/team-repository";
 import type { SupervisorAlert } from "@/lib/s2/alert-types";
 
 export async function getSupervisorDashboardData(supervisorId: string) {
-  requireDemoSupervisorAccess();
+  
 
   const teams = await getSupervisorTeams(supervisorId);
 
