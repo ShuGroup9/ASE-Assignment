@@ -242,3 +242,23 @@ describe("<ResetPasswordForm /> unexpected failures", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
+
+describe("<ResetPasswordForm mode=\"welcome\" /> (invite links)", () => {
+  it("is worded for a new account choosing its first password", () => {
+    render(<ResetPasswordForm token="t" mode="welcome" />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Set your password" })).toBeInTheDocument();
+    expect(screen.getByText(/choose a password to activate your account/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set password" })).toHaveAttribute("type", "submit");
+  });
+
+  it("explains an expired invite link", async () => {
+    render(<ResetPasswordForm token="t" mode="welcome" />);
+    fetchMock.mockResolvedValueOnce(json(410, { error: "token_invalid" }));
+    fireEvent.change(passwordInput(), { target: { value: STRONG } });
+    fireEvent.change(confirmInput(), { target: { value: STRONG } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Set password" })));
+
+    expect(screen.getByText("This invite link has expired or has already been used.")).toBeInTheDocument();
+  });
+});

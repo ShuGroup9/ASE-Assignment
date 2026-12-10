@@ -1,0 +1,112 @@
+# Reverse proxy: APP_DOMAIN -> app, WEBMAIL_DOMAIN -> Roundcube. HTTP redirects to HTTPS;
+# unknown names are refused.
+
+# Docker's DNS, so restarted containers are found.
+resolver 127.0.0.11 valid=30s ipv6=off;
+
+limit_req_zone $binary_remote_addr zone=app_auth:10m rate=10r/m;
+limit_req_zone $binary_remote_addr zone=webmail:10m rate=10r/s;
+limit_req_status 429;
+
+server_tokens off;
+
+ssl_protocols TLSv1.3;
+ssl_session_cache shared:SSL:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+# Let's Encrypt or temporary certificate (40-certs.sh).
+ssl_certificate     /etc/nginx/certs/fullchain.pem;
+ssl_certificate_key /etc/nginx/certs/privkey.pem;
+
+gzip on;
+gzip_types text/css application/javascript application/json image/svg+xml;
+
+server {
+    listen 80;
+    server_name ${APP_DOMAIN} ${WEBMAIL_DOMAIN} ${MAIL_HOSTNAME};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# Refuse unknown names and bare IPs.
+server {
+    listen 80 default_server;
+    server_name _;
+    return 444;
+}
+
+server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+# The app (sets its own security headers).
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${APP_DOMAIN};
+
+    client_max_body_size 10m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Forwarded-Host  $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Real-IP         $remote_addr;
+
+    proxy_buffering off;
+
+    set $app_upstream http://app:3000;
+
+    # Rate-limit sign-in and password reset.
+    location ~ ^/api/auth/(sign-in|reset-password)$ {
+        limit_req zone=app_auth burst=10 nodelay;
+        proxy_pass $app_upstream;
+    }
+
+    location / {
+        proxy_pass $app_upstream;
+    }
+}
+
+# Webmail: password gate, then Roundcube login.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${WEBMAIL_DOMAIN};
+
+    auth_basic "EngageTrack demo webmail";
+    auth_basic_user_file /etc/nginx/secrets/webmail.htpasswd;
+    limit_req zone=webmail burst=60 nodelay;
+
+    client_max_body_size 25m;
+
+    add_header Strict-Transport-Security "max-age=63072000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "same-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Forwarded-Host  $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header Authorization     "";
+
+    set $roundcube_upstream http://roundcube:80;
+
+    location / {
+        proxy_pass $roundcube_upstream;
+    }
+}

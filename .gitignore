@@ -20,10 +20,14 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 
-# Environment variables - only the example is committed
+# Environment variables
 .env
 .env.*
 !.env.example
+
+# Production server
+infra/production/secrets/
+infra/production/backups/
 
 # Test output (CI uploads these as artifacts)
 reports/
@@ -33,7 +37,7 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
-# Local TLS material (dev certs live in the nginxcerts Docker volume, never in git)
+# Local TLS material
 *.pem
 *.key
 *.crt

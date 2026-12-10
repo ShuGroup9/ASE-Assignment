@@ -41,6 +41,18 @@ describe("loadEnv", () => {
     expect(() => loadEnv({ TOKEN_VAULT_KEY: Buffer.alloc(16).toString("base64") })).toThrow(/32 bytes/);
   });
 
+  it("reads SMTP TLS and login settings, and needs both parts of a login", () => {
+    expect(loadEnv({})).toMatchObject({ SMTP_SECURE: false, SMTP_USER: undefined, SMTP_PASS: undefined });
+    expect(loadEnv({ SMTP_SECURE: "true", SMTP_USER: "no-reply@example.com", SMTP_PASS: "secret" })).toMatchObject({
+      SMTP_SECURE: true,
+      SMTP_USER: "no-reply@example.com",
+      SMTP_PASS: "secret",
+    });
+    expect(loadEnv({ SMTP_USER: "", SMTP_PASS: "" }).SMTP_USER).toBeUndefined();
+    expect(() => loadEnv({ SMTP_USER: "no-reply@example.com" })).toThrow(/SMTP_USER and SMTP_PASS/);
+    expect(() => loadEnv({ SMTP_PASS: "secret" })).toThrow(/SMTP_USER and SMTP_PASS/);
+  });
+
   it("rejects an unknown DEPLOY_ENV (typo protection)", () => {
     expect(() => loadEnv({ DEPLOY_ENV: "prod" })).toThrow();
   });

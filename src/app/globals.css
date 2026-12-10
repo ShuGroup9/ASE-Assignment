@@ -50,6 +50,60 @@
   outline: 0;
 }
 
+/* Collapsible card; the header is the whole card, so it loses its divider
+and takes the card's rounded corners. A chevron shows the state. */
+details.card > summary.card-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+details.card > summary.card-header::-webkit-details-marker {
+  display: none;
+}
+details.card > summary.card-header::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+details.card[open] > summary.card-header::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+details.card:not([open]) > summary.card-header {
+  border-bottom: 0;
+  border-radius: var(--bs-card-inner-border-radius);
+}
+details.card > summary.card-header:focus-visible {
+  outline: 2px solid var(--bs-primary-base);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  details.card > summary.card-header::after {
+    transition: none;
+  }
+}
+
+.card-table {
+  margin-bottom: 0;
+}
+.card-table :is(th, td):first-child {
+  padding-inline-start: var(--bs-card-cap-padding-x);
+}
+.card-table :is(th, td):last-child {
+  padding-inline-end: var(--bs-card-cap-padding-x);
+}
+.card-table > tbody > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
 @media(max-width:575px){
     .activity-button{
         width:200px;

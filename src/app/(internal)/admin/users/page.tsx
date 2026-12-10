@@ -1,12 +1,13 @@
 /**
  * @file src/app/(internal)/admin/users/page.tsx
- * @description /admin/users page (admin only); search filters from the URL and the users table.
+ * @description /admin/users page (admin only); invite form, search filters from the URL and the users table.
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Slice1
  */
 
 import type { Metadata } from "next";
 import AdminUserTable from "@/components/auth/AdminUserTable";
+import InviteUserForm from "@/components/auth/InviteUserForm";
 import { isUserRole } from "@/components/auth/roles";
 import { listUsers, USERS_PAGE_SIZE } from "@/lib/auth/admin";
 import { requirePageSession } from "@/lib/auth/session";
@@ -38,6 +39,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
       page={page}
       pageSize={USERS_PAGE_SIZE}
       total={total}
+      toolbar={<InviteUserForm csrfToken={csrfToken} />}
     />
   );
 }

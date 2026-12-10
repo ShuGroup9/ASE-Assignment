@@ -1,6 +1,6 @@
 /**
  * @file src/app/(internal)/admin/page.tsx
- * @description Admin homepage; card links to the Users and Audit log pages.
+ * @description Admin homepage; card links to the Users, Teams and Audit log pages.
  * @owner Kuba Gorski (@gitbob2000)
  * @slice Slice1
  */
@@ -11,7 +11,12 @@ const SECTIONS = [
   {
     href: "/admin/users",
     title: "Users",
-    description: "Search for users, change their roles and send password reset links.",
+    description: "Invite new users, search for users, change their roles and send password reset links.",
+  },
+  {
+    href: "/admin/teams",
+    title: "Teams",
+    description: "Create projects and teams, and choose which students and supervisors are in each team.",
   },
   {
     href: "/admin/audit",

@@ -6,7 +6,7 @@
  */
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { UserRole, UserStatus } from "@/db/auth/schema";
@@ -45,6 +45,8 @@ export interface AdminUserTableProps {
   total?: number;
   /** Path the filter form and page links point at. */
   basePath?: string;
+  /** Shown under the heading, above the search. */
+  toolbar?: ReactNode;
 }
 
 type Result = { tone: "success" | "danger"; title: string; detail?: string };
@@ -69,6 +71,7 @@ export function AdminUserTable({
   pageSize = Math.max(1, users.length),
   total = users.length,
   basePath = "/admin/users",
+  toolbar,
 }: AdminUserTableProps) {
   const id = useId();
   const router = useRouter();
@@ -195,6 +198,7 @@ export function AdminUserTable({
       ) : null}
 
       <h1 className="mb-4">Users</h1>
+      {toolbar}
       <form method="get" className="filter-bar mb-4" role="search">
         <div className="form-field filter-grow">
           <label className="form-label" htmlFor={`${id}-q`}>Search by name or email</label>
