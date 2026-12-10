@@ -34,8 +34,8 @@ const base = (provider: ToolProvider) => `/api/connections/${provider}`;
 export const giveConsent = (provider: ToolProvider, csrf: string) => call("POST", `${base(provider)}/consent`, csrf);
 export const listResources = (provider: ToolProvider, csrf: string) =>
   call<{ resources: { id: string; name: string }[] }>("GET", `${base(provider)}/resources`, csrf);
-export const linkResource = (provider: ToolProvider, resourceId: string, csrf: string) =>
-  call("PUT", `${base(provider)}/resources`, csrf, { resourceId });
+export const linkResource = (provider: ToolProvider, resourceId: string, teamId: number, csrf: string) =>
+  call("PUT", `${base(provider)}/resources`, csrf, { resourceId, teamId });
 export type SyncOutcomeView = { status: "success" | "failed" | "skipped"; added?: number; error?: string };
 export const syncNow = (provider: ToolProvider, csrf: string) =>
   call<{ sync?: SyncOutcomeView }>("POST", `${base(provider)}/sync`, csrf);

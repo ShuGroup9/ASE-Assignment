@@ -38,6 +38,8 @@ const connected = (over: Partial<NonNullable<ToolView["connection"]>> = {}): Too
   connection: {
     status: "connected",
     accountName: "alice",
+    teamId: 9,
+    teamName: "Team 9",
     resourceName: "org/repo",
     connectedAt: "2026-12-01T10:00:00Z",
     lastSyncedAt: new Date(Date.now() - 12 * 60000).toISOString(),
@@ -48,11 +50,14 @@ const connected = (over: Partial<NonNullable<ToolView["connection"]>> = {}): Too
   recentRuns: [{ id: 1, trigger: "scheduled", status: "success", startedAt: "2026-12-07T10:00:00Z", itemsAdded: 4, error: null }],
 });
 
+const TEAMS = [{ id: 9, name: "Team 9", projectName: "Project" }];
+const TWO_TEAMS = [...TEAMS, { id: 10, name: "Team 10", projectName: "Other project" }];
+
 const card = (name: string) => screen.getByRole("region", { name });
 
 describe("<ToolConnections />", () => {
   it("shows what each tool collects and why before it can be connected", () => {
-    render(<ToolConnections tools={[notConnected("github"), notConnected("trello")]} csrfToken="csrf" teamName="Team 9" />);
+    render(<ToolConnections tools={[notConnected("github"), notConnected("trello")]} csrfToken="csrf" teams={TEAMS} />);
     const github = card("GitHub");
     expect(within(github).getByText("Not connected")).toBeInTheDocument();
     expect(within(github).getByRole("heading", { name: "What EngageTrack collects from GitHub" })).toBeInTheDocument();
@@ -64,7 +69,7 @@ describe("<ToolConnections />", () => {
   it("keeps Connect disabled until the student agrees, then records consent and starts the connection", async () => {
     const navigate = vi.fn();
     fetchMock.mockReturnValue(answer(200, { ok: true }));
-    render(<ToolConnections tools={[notConnected("github")]} csrfToken="csrf" teamName="Team 9" navigate={navigate} />);
+    render(<ToolConnections tools={[notConnected("github")]} csrfToken="csrf" teams={TEAMS} navigate={navigate} />);
 
     const connect = screen.getByRole("button", { name: "Connect GitHub" });
     expect(connect).toBeDisabled();
@@ -79,16 +84,16 @@ describe("<ToolConnections />", () => {
   });
 
   it("can't connect without a team or when the tool isn't configured", () => {
-    const { unmount } = render(<ToolConnections tools={[notConnected("github", { consented: true })]} csrfToken="c" teamName={null} />);
+    const { unmount } = render(<ToolConnections tools={[notConnected("github", { consented: true })]} csrfToken="c" teams={[]} />);
     expect(screen.getByText("You're not in a team yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Connect GitHub" })).toBeDisabled();
     unmount();
-    render(<ToolConnections tools={[notConnected("github", { consented: true, configured: false })]} csrfToken="c" teamName="T" />);
+    render(<ToolConnections tools={[notConnected("github", { consented: true, configured: false })]} csrfToken="c" teams={TEAMS} />);
     expect(screen.getByRole("button", { name: "Connect GitHub" })).toBeDisabled();
   });
 
   it("shows the connection, last synchronised time and sync history", () => {
-    render(<ToolConnections tools={[connected()]} csrfToken="c" teamName="Team 9" />);
+    render(<ToolConnections tools={[connected()]} csrfToken="c" teams={TEAMS} />);
     const github = card("GitHub");
     expect(within(github).getByText("Connected")).toBeInTheDocument();
     expect(within(github).getByText("alice")).toBeInTheDocument();
@@ -101,7 +106,7 @@ describe("<ToolConnections />", () => {
 
   it("asks to reconnect when access was revoked", () => {
     const navigate = vi.fn();
-    render(<ToolConnections tools={[connected({ status: "error", lastSyncError: "Access was revoked" })]} csrfToken="c" teamName="T" navigate={navigate} />);
+    render(<ToolConnections tools={[connected({ status: "error", lastSyncError: "Access was revoked" })]} csrfToken="c" teams={TEAMS} navigate={navigate} />);
     expect(screen.getByText("Needs reconnecting")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reconnect GitHub" }));
     expect(navigate).toHaveBeenCalledWith("/api/connections/github/start");
@@ -110,7 +115,7 @@ describe("<ToolConnections />", () => {
 
   it("syncs on request and reports how many new items arrived", async () => {
     fetchMock.mockReturnValue(answer(200, { sync: { status: "success", added: 3 } }));
-    render(<ToolConnections tools={[connected()]} csrfToken="c" teamName="T" />);
+    render(<ToolConnections tools={[connected()]} csrfToken="c" teams={TEAMS} />);
     fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
     expect(await screen.findByText("Synced. 3 new items.")).toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/connections/github/sync");
@@ -119,7 +124,7 @@ describe("<ToolConnections />", () => {
 
   it("disconnects, optionally deleting the collected activity", async () => {
     fetchMock.mockReturnValue(answer(200, { ok: true }));
-    render(<ToolConnections tools={[connected()]} csrfToken="c" teamName="T" />);
+    render(<ToolConnections tools={[connected()]} csrfToken="c" teams={TEAMS} />);
     fireEvent.click(screen.getByText("Disconnect GitHub", { selector: "summary" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Also delete the activity/ }));
     fireEvent.click(screen.getByRole("button", { name: "Disconnect GitHub" }));
@@ -136,18 +141,47 @@ describe("<ToolConnections />", () => {
         ? answer(200, { resources: [{ id: "org/repo", name: "org/repo" }] })
         : answer(200, { ok: true }),
     );
-    render(<ToolConnections tools={[connected({ resourceName: null, lastSyncedAt: null })]} csrfToken="c" teamName="T" />);
+    render(<ToolConnections tools={[connected({ resourceName: null, lastSyncedAt: null })]} csrfToken="c" teams={TEAMS} />);
     const select = screen.getByRole("combobox", { name: "Choose your team's repository" });
     await screen.findByRole("option", { name: "org/repo" });
     fireEvent.change(select, { target: { value: "org/repo" } });
     fireEvent.click(screen.getByRole("button", { name: "Link and sync" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ resourceId: "org/repo" });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ resourceId: "org/repo", teamId: 9 });
     expect(screen.getByTestId("github-last-synced")).toHaveTextContent("Not yet");
   });
 
+  it("lets a student in several teams choose which team the repository is for", async () => {
+    fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+      url.endsWith("/resources") && (!init?.method || init.method === "GET")
+        ? answer(200, { resources: [{ id: "org/repo", name: "org/repo" }] })
+        : answer(200, { ok: true }),
+    );
+    render(<ToolConnections tools={[connected({ resourceName: null, lastSyncedAt: null })]} csrfToken="c" teams={TWO_TEAMS} />);
+    const teamSelect = screen.getByRole("combobox", { name: "Which team is this repository for?" });
+    expect(teamSelect).toHaveValue("9");
+    fireEvent.change(teamSelect, { target: { value: "10" } });
+    await screen.findByRole("option", { name: "org/repo" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Choose your team's repository" }), { target: { value: "org/repo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Link and sync" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(JSON.parse(put![1].body)).toEqual({ resourceId: "org/repo", teamId: 10 });
+  });
+
+  it("lets the student change the linked team or repository", async () => {
+    fetchMock.mockImplementation(() => answer(200, { resources: [{ id: "org/repo", name: "org/repo" }] }));
+    render(<ToolConnections tools={[connected()]} csrfToken="c" teams={TWO_TEAMS} />);
+    expect(screen.getByText("Team 9")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Change team or repository" }));
+    expect(screen.getByRole("combobox", { name: "Which team is this repository for?" })).toHaveValue("9");
+    await screen.findByRole("option", { name: "org/repo" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Sync now" })).toBeInTheDocument();
+  });
+
   it("shows a message after returning from the tool", () => {
-    render(<ToolConnections tools={[notConnected("trello")]} csrfToken="c" teamName="T" flash={{ error: "cancelled", tool: "trello" }} />);
+    render(<ToolConnections tools={[notConnected("trello")]} csrfToken="c" teams={TEAMS} flash={{ error: "cancelled", tool: "trello" }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't connect Trello");
     expect(screen.getByRole("alert")).toHaveTextContent("You cancelled the connection");
   });

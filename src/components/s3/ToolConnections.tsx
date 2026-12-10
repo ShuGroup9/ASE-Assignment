@@ -1,7 +1,7 @@
 /**
  * @file src/components/s3/ToolConnections.tsx
- * @description /connections: per tool, the consent notice and Connect button, or (once connected) the linked
- *              repository/board, "last synchronised" status, Sync now, recent sync history and Disconnect.
+ * @description /connections: per tool, the consent notice and Connect button, or (once connected) the linked team
+ *              and repository/board, "last synchronised" status, Sync now, recent sync history and Disconnect.
  * @owner Samuel Fearnley (@botboy17)
  * @slice Slice3
  */
@@ -32,6 +32,9 @@ export interface ToolView {
   connection: {
     status: ConnectionStatus;
     accountName: string | null;
+    teamId: number;
+    /** null if the student has since left that team. */
+    teamName: string | null;
     resourceName: string | null;
     connectedAt: string;
     lastSyncedAt: string | null;
@@ -41,11 +44,17 @@ export interface ToolView {
   recentRuns: SyncRunView[];
 }
 
+export interface TeamOption {
+  id: number;
+  name: string;
+  projectName: string;
+}
+
 export interface ToolConnectionsProps {
   tools: ToolView[];
   csrfToken: string;
-  /** null when the student isn't in a team yet (they can't connect). */
-  teamName: string | null;
+  /** The student's teams; empty when they aren't in one yet (they can't connect). */
+  teams: TeamOption[];
   flash?: { connected?: ToolProvider; error?: string; tool?: ToolProvider };
   /** For tests. */
   navigate?: (url: string) => void;
@@ -57,21 +66,23 @@ const FLASH_ERRORS: Record<string, string> = {
   not_configured: "This tool isn't set up on the server yet. Please tell your module leader.",
   invalid_state: "The connection request expired or didn't match. Please try again.",
   no_team: "You need to be in a team before connecting a tool.",
+  unknown_team: "You're not in that team.",
 };
 
-export function ToolConnections({ tools, csrfToken, teamName, flash, navigate }: ToolConnectionsProps) {
+export function ToolConnections({ tools, csrfToken, teams, flash, navigate }: ToolConnectionsProps) {
   const go = navigate ?? ((url: string) => window.location.assign(url));
   return (
     <>
       <h1 className="mb-2">Connected tools</h1>
       <p className="mb-4">
         Connect the tools your team uses so your contribution is recorded automatically.
-        {teamName ? <> Activity is collected for <strong>{teamName}</strong> only.</> : null}
+        {teams.length === 1 ? <> Activity is collected for <strong>{teams[0].name}</strong> only.</> : null}
+        {teams.length > 1 ? <> Each tool is linked to one of your teams, and activity is collected for that team only.</> : null}
       </p>
       {flash?.connected && !tools.find((t) => t.provider === flash.connected)?.connection?.resourceName && (
         <div className="mb-4">
           <FormAlert tone="success" title={`${TOOL_NOTICES[flash.connected].name} connected`}>
-            Now choose your team&apos;s {TOOL_NOTICES[flash.connected].resourceNoun} below.
+            Now choose your team and its {TOOL_NOTICES[flash.connected].resourceNoun} below.
           </FormAlert>
         </div>
       )}
@@ -82,7 +93,7 @@ export function ToolConnections({ tools, csrfToken, teamName, flash, navigate }:
           </FormAlert>
         </div>
       )}
-      {!teamName && (
+      {teams.length === 0 && (
         <div className="mb-4">
           <FormAlert tone="info" title="You're not in a team yet">
             Tools can be connected once your supervisor has added you to a team.
@@ -91,7 +102,7 @@ export function ToolConnections({ tools, csrfToken, teamName, flash, navigate }:
       )}
       <div className="d-grid gap-4">
         {tools.map((tool) => (
-          <ToolCard key={tool.provider} tool={tool} csrfToken={csrfToken} canConnect={!!teamName} go={go} />
+          <ToolCard key={tool.provider} tool={tool} csrfToken={csrfToken} teams={teams} go={go} />
         ))}
       </div>
     </>
@@ -107,7 +118,7 @@ const STATUS_BADGE: Record<ConnectionStatus | "none", { label: string; tone: str
   disconnected: { label: "Disconnected", tone: "secondary" },
 };
 
-function ToolCard({ tool, csrfToken, canConnect, go }: { tool: ToolView; csrfToken: string; canConnect: boolean; go: (url: string) => void }) {
+function ToolCard({ tool, csrfToken, teams, go }: { tool: ToolView; csrfToken: string; teams: TeamOption[]; go: (url: string) => void }) {
   const notice = TOOL_NOTICES[tool.provider];
   const id = useId();
   const status = tool.connection?.status ?? "none";
@@ -122,9 +133,9 @@ function ToolCard({ tool, csrfToken, canConnect, go }: { tool: ToolView; csrfTok
           <span className={`badge theme-${badge.tone}`}>{badge.label}</span>
         </div>
         {live && tool.connection ? (
-          <ConnectedTool tool={tool} csrfToken={csrfToken} go={go} />
+          <ConnectedTool tool={tool} csrfToken={csrfToken} teams={teams} go={go} />
         ) : (
-          <ConsentAndConnect tool={tool} csrfToken={csrfToken} canConnect={canConnect} go={go} />
+          <ConsentAndConnect tool={tool} csrfToken={csrfToken} canConnect={teams.length > 0} go={go} />
         )}
       </div>
     </section>
@@ -187,11 +198,12 @@ function ConsentAndConnect({ tool, csrfToken, canConnect, go }: { tool: ToolView
   );
 }
 
-function ConnectedTool({ tool, csrfToken, go }: { tool: ToolView; csrfToken: string; go: (url: string) => void }) {
+function ConnectedTool({ tool, csrfToken, teams, go }: { tool: ToolView; csrfToken: string; teams: TeamOption[]; go: (url: string) => void }) {
   const router = useRouter();
   const notice = TOOL_NOTICES[tool.provider];
   const c = tool.connection!;
   const [busy, setBusy] = useState<null | "sync" | "disconnect">(null);
+  const [changing, setChanging] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
 
   const sync = async () => {
@@ -223,6 +235,8 @@ function ConnectedTool({ tool, csrfToken, go }: { tool: ToolView; csrfToken: str
       <dl className="row mb-3">
         <dt className="col-sm-4">Account</dt>
         <dd className="col-sm-8">{c.accountName ?? "Unknown"}</dd>
+        <dt className="col-sm-4">Team</dt>
+        <dd className="col-sm-8">{c.resourceName ? (c.teamName ?? "A team you're no longer in") : "Not chosen yet"}</dd>
         <dt className="col-sm-4">Team {notice.resourceNoun}</dt>
         <dd className="col-sm-8">{c.resourceName ?? "Not chosen yet"}</dd>
         <dt className="col-sm-4">Last synchronised</dt>
@@ -238,12 +252,21 @@ function ConnectedTool({ tool, csrfToken, go }: { tool: ToolView; csrfToken: str
         </dd>
       </dl>
 
-      {!c.resourceName ? (
-        <ResourcePicker provider={tool.provider} csrfToken={csrfToken} />
+      {!c.resourceName || changing ? (
+        <ResourcePicker
+          provider={tool.provider}
+          csrfToken={csrfToken}
+          teams={teams}
+          initialTeamId={c.teamId}
+          onCancel={changing ? () => setChanging(false) : undefined}
+        />
       ) : (
         <div className="d-flex flex-wrap gap-2 mb-3">
           <button type="button" className="btn-outline theme-primary" onClick={sync} disabled={busy !== null || c.status === "error"} aria-busy={busy === "sync"}>
             {busy === "sync" ? "Syncing..." : "Sync now"}
+          </button>
+          <button type="button" className="btn-outline theme-secondary" onClick={() => setChanging(true)} disabled={busy !== null || c.status === "error"}>
+            Change team or {notice.resourceNoun}
           </button>
         </div>
       )}
@@ -263,12 +286,27 @@ function ConnectedTool({ tool, csrfToken, go }: { tool: ToolView; csrfToken: str
   );
 }
 
-function ResourcePicker({ provider, csrfToken }: { provider: ToolProvider; csrfToken: string }) {
+function ResourcePicker({
+  provider,
+  csrfToken,
+  teams,
+  initialTeamId,
+  onCancel,
+}: {
+  provider: ToolProvider;
+  csrfToken: string;
+  teams: TeamOption[];
+  initialTeamId: number;
+  onCancel?: () => void;
+}) {
   const router = useRouter();
   const notice = TOOL_NOTICES[provider];
   const id = useId();
   const [resources, setResources] = useState<{ id: string; name: string }[] | null>(null);
   const [selected, setSelected] = useState("");
+  const [teamId, setTeamId] = useState(() =>
+    teams.some((t) => t.id === initialTeamId) ? String(initialTeamId) : teams.length === 1 ? String(teams[0].id) : "",
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -287,17 +325,32 @@ function ResourcePicker({ provider, csrfToken }: { provider: ToolProvider; csrfT
   const save = async () => {
     setPending(true);
     setError(null);
-    const result = await api.linkResource(provider, selected, csrfToken);
+    const result = await api.linkResource(provider, selected, Number(teamId), csrfToken);
     if (!result.ok) {
       setError(api.errorMessage(result));
       setPending(false);
       return;
     }
+    setPending(false);
+    onCancel?.();
     router.refresh();
   };
 
   return (
     <div className="mb-3">
+      {teams.length > 1 && (
+        <div className="mb-2">
+          <label className="form-label" htmlFor={`${id}-team`}>
+            Which team is this {notice.resourceNoun} for?
+          </label>
+          <select id={`${id}-team`} className="form-control" value={teamId} onChange={(e) => setTeamId(e.target.value)} disabled={pending}>
+            <option value="">Select a team</option>
+            {teams.map((t) => (
+              <option key={t.id} value={t.id}>{`${t.name} (${t.projectName})`}</option>
+            ))}
+          </select>
+        </div>
+      )}
       <label className="form-label" htmlFor={`${id}-resource`}>
         Choose your team&apos;s {notice.resourceNoun}
       </label>
@@ -314,9 +367,14 @@ function ResourcePicker({ provider, csrfToken }: { provider: ToolProvider; csrfT
             <option key={r.id} value={r.id}>{r.name}</option>
           ))}
         </select>
-        <button type="button" className="btn-solid theme-primary" disabled={!selected || pending} aria-busy={pending} onClick={save}>
+        <button type="button" className="btn-solid theme-primary" disabled={!selected || !teamId || pending} aria-busy={pending} onClick={save}>
           {pending ? "Linking and syncing..." : "Link and sync"}
         </button>
+        {onCancel && (
+          <button type="button" className="btn-outline theme-secondary" disabled={pending} onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
       {resources?.length === 0 && <p className="fs-sm mt-2">No {notice.resourceNoun}s found on this account.</p>}
       {error && <p className="text-danger mt-2" role="alert">{error}</p>}

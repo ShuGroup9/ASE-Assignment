@@ -84,6 +84,9 @@ export async function syncConnection(connectionId: number, trigger: SyncTrigger,
         .onConflictDoUpdate({
           target: [activityEvent.studentId, activityEvent.source, activityEvent.externalId],
           set: {
+            // Relinking to another team moves the re-fetched items with it.
+            teamId: sql`excluded.team_id`,
+            projectId: sql`excluded.project_id`,
             title: sql`excluded.title`,
             url: sql`excluded.url`,
             metadata: sql`excluded.metadata`,

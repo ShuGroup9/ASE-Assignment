@@ -47,6 +47,7 @@ describe("S3 tool connections", () => {
   const auth = useTestDatabase("auth");
   const sessions = useTestDatabase("session");
   let teamId: number;
+  let otherTeamId: number;
   let projectId: number;
 
   beforeEach(async () => {
@@ -64,6 +65,7 @@ describe("S3 tool connections", () => {
     [{ id: projectId }] = await engagement.db.insert(project).values({ name: "Project" }).returning();
     const [t9, t10] = await engagement.db.insert(team).values([{ projectId, name: "Team 9" }, { projectId, name: "Team 10" }]).returning();
     teamId = t9.id;
+    otherTeamId = t10.id;
     await engagement.db.insert(teamMember).values([
       { teamId: t9.id, userId: STUDENT },
       { teamId: t9.id, userId: SUPERVISOR },
@@ -99,6 +101,35 @@ describe("S3 tool connections", () => {
     await recordConsent(student, "github");
     await completeConnection(student, "github", { accessToken: "t", scopes: ["x"] });
     await expect(linkResource(student, "github", "someone/else")).rejects.toMatchObject({ code: "unknown_resource" });
+  });
+
+  it("links the repository to the team the student picks, and only to one of their own teams", async () => {
+    await engagement.db.insert(teamMember).values({ teamId: otherTeamId, userId: STUDENT });
+    await recordConsent(student, "github", NOW);
+    await completeConnection(student, "github", { accessToken: "t", scopes: ["x"] }, NOW);
+
+    const linked = await linkResource(student, "github", "demo-org/group-project", otherTeamId);
+    expect(linked.teamId).toBe(otherTeamId);
+    await syncConnection(linked.id, "initial", NOW);
+    const events = await engagement.db.select().from(activityEvent);
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.every((e) => e.teamId === otherTeamId)).toBe(true);
+
+    // Moving it back re-files the re-fetched activity under the chosen team.
+    const moved = await linkResource(student, "github", "demo-org/group-project", teamId);
+    await syncConnection(moved.id, "manual", NOW);
+    expect((await engagement.db.select().from(activityEvent)).every((e) => e.teamId === teamId)).toBe(true);
+
+    // Reconnecting the same account keeps the chosen team and repository.
+    await completeConnection(student, "github", { accessToken: "t2", scopes: ["x"] }, NOW);
+    const [github] = await getToolOverview(STUDENT);
+    expect(github.connection).toMatchObject({ teamId, resourceName: "demo-org/group-project" });
+  });
+
+  it("refuses to link to a team the student isn't in", async () => {
+    await recordConsent(student, "github");
+    await completeConnection(student, "github", { accessToken: "t", scopes: ["x"] });
+    await expect(linkResource(student, "github", "demo-org/group-project", otherTeamId)).rejects.toMatchObject({ code: "unknown_team" });
   });
 
   it("syncs activity in the common format, without duplicates on re-sync, and records each run", async () => {
