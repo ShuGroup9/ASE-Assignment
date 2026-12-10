@@ -118,9 +118,56 @@ Open the emailed (or printed) link, set a password and sign in. Then invite user
 
 ```sh
 docker compose logs -f app                               # logs
-cd /opt/ase-demo && git pull && cd infra/production \
-  && docker compose build && docker compose up -d        # update
+sudo ./scripts/deploy.sh <commit sha>                    # update by hand to a commit on develop
 ```
+
+Updates normally happen on their own: see below.
+
+## Automatic deploys
+
+`.github/workflows/deploy.yml` deploys every push to `develop` once CI has passed. It connects over SSH
+as a `deploy` user whose key can only run `scripts/deploy.sh <sha>`. That script checks out exactly
+that commit (it must be on `origin/develop`), rebuilds, restarts (migrations run first) and waits for
+the app to be healthy. If it fails, it prints the logs and the command to roll back.
+To redeploy by hand: **Actions -> Deploy -> Run workflow** on `develop`.
+
+Anyone who can merge into `develop` can run code on the server this way, so keep branch protection on.
+
+One-time setup:
+
+1. On your own machine, make a key just for deploys:
+
+   ```sh
+   ssh-keygen -t ed25519 -N "" -C github-deploy -f deploy_key
+   ```
+
+2. On the server, add the `deploy` user, allow it to run only the deploy script as root, and install
+   the public key with a forced command:
+
+   ```sh
+   sudo adduser --disabled-password --gecos "" deploy
+   echo 'deploy ALL=(root) NOPASSWD: /opt/ase-demo/infra/production/scripts/deploy.sh' \
+     | sudo tee /etc/sudoers.d/ase-deploy && sudo chmod 440 /etc/sudoers.d/ase-deploy
+   sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+   echo "command=\"sudo /opt/ase-demo/infra/production/scripts/deploy.sh \\\"\$SSH_ORIGINAL_COMMAND\\\"\",restrict $(cat deploy_key.pub)" \
+     | sudo tee /home/deploy/.ssh/authorized_keys
+   sudo chown deploy: /home/deploy/.ssh/authorized_keys && sudo chmod 600 /home/deploy/.ssh/authorized_keys
+   ```
+
+   (Copy `deploy_key.pub` to the server first, or paste its contents in place of `$(cat deploy_key.pub)`.)
+
+3. In GitHub: **Settings -> Environments -> New environment** `production` (optionally limit it to `develop`), then add these environment secrets:
+
+   | Secret | Value |
+   |---|---|
+   | `DEPLOY_HOST` | server IP or hostname |
+   | `DEPLOY_USER` | `deploy` |
+   | `DEPLOY_SSH_KEY` | contents of `deploy_key` (the private key) |
+   | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <server>` |
+
+   Then delete `deploy_key` from your machine.
+
+4. Test: **Actions -> Deploy -> Run workflow** on `develop`.
 
 **Backups:** add to root's crontab (`sudo crontab -e`):
 
