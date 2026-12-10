@@ -75,12 +75,17 @@ describe("admin team management", () => {
   });
 
   describe("membership", () => {
-    it("keeps a student in one team, but lets a supervisor be in several", async () => {
+    it("keeps a student in one team per project, but lets a supervisor be in several", async () => {
       const { teamIds: [t1, t2] } = await projectWithTeams("Team 1", "Team 2");
+      const { id: otherProject } = await createProject(admin, "Other Project");
+      const { id: t3 } = await createTeam(admin, otherProject, "Team 3");
 
       await addTeamMember(admin, t1, STUDENT);
       await expect(addTeamMember(admin, t1, STUDENT)).rejects.toMatchObject({ status: 409, code: "already_member" });
       await expect(addTeamMember(admin, t2, STUDENT)).rejects.toMatchObject({ status: 409, code: "student_has_team" });
+      // A team in a different project is fine.
+      await addTeamMember(admin, t3, STUDENT);
+      expect(await engagement.db.select().from(teamMember).where(eq(teamMember.userId, STUDENT))).toHaveLength(2);
 
       await addTeamMember(admin, t1, SUPERVISOR);
       await addTeamMember(admin, t2, SUPERVISOR);

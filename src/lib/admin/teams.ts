@@ -183,18 +183,19 @@ export async function addTeamMember(actor: SessionInfo, teamId: number, userId: 
   }
 
   const current = await db("engagement")
-    .select({ teamId: teamMember.teamId, teamName: team.name })
+    .select({ teamId: teamMember.teamId, teamName: team.name, projectId: team.projectId })
     .from(teamMember)
     .innerJoin(team, eq(teamMember.teamId, team.id))
     .where(eq(teamMember.userId, userId));
   if (current.some((c) => c.teamId === teamId)) {
     throw new HttpError(409, "already_member", `${account.displayName} is already in ${target.name}.`);
   }
-  if (account.role === "student" && current.length > 0) {
+  const sameProject = current.find((c) => c.projectId === target.projectId);
+  if (account.role === "student" && sameProject) {
     throw new HttpError(
       409,
       "student_has_team",
-      `${account.displayName} is already in ${current[0].teamName}. A student can only be in one team: remove them from it first.`,
+      `${account.displayName} is already in ${sameProject.teamName} in this project. A student can only be in one team per project: remove them from it first.`,
     );
   }
 
