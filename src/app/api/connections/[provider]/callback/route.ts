@@ -14,13 +14,13 @@ import { HttpError, json, withAuthErrors } from "@/lib/auth/http";
 import { assertCsrf, requireRole } from "@/lib/auth/session";
 import { getToolClient } from "@/lib/s3/clients";
 import { completeConnection } from "@/lib/s3/connections";
-import { consumeOAuthState, providerFrom, returnUrlFor } from "@/lib/s3/http";
+import { appUrl, consumeOAuthState, providerFrom, returnUrlFor } from "@/lib/s3/http";
 import { TRELLO_SCOPES } from "@/lib/s3/clients/trello";
 
 export async function GET(req: Request, ctx: RouteContext<"/api/connections/[provider]/callback">) {
   const provider = (await ctx.params).provider;
   const params = new URL(req.url).searchParams;
-  const back = (query: string) => NextResponse.redirect(new URL(`/connections?${query}`, req.url), 303);
+  const back = (query: string) => NextResponse.redirect(appUrl(`/connections?${query}`), 303);
   if (provider !== "github") return back("error=invalid_request");
 
   try {
@@ -35,7 +35,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/connections/[pro
     await completeConnection(session, "github", tokens);
     return back("connected=github");
   } catch (err) {
-    if (err instanceof HttpError && err.status === 401) return NextResponse.redirect(new URL("/sign-in", req.url), 303);
+    if (err instanceof HttpError && err.status === 401) return NextResponse.redirect(appUrl("/sign-in"), 303);
     const code = err instanceof HttpError ? err.code : "connect_failed";
     if (!(err instanceof HttpError)) console.error("[s3] GitHub connect failed:", err instanceof Error ? err.message : err);
     return back(`error=${encodeURIComponent(code)}&tool=github`);
