@@ -21,6 +21,13 @@ export function providerFrom(value: string): ToolProvider {
   return value;
 }
 
+/**
+ * Absolute URL on the public site.
+ */
+export function appUrl(path: string): URL {
+  return new URL(path, getEnv().APP_BASE_URL);
+}
+
 /** Where each tool sends the student back to. Trello's token is in the URL fragment, so it goes to a page. */
 export function returnUrlFor(provider: ToolProvider): string {
   const base = getEnv().APP_BASE_URL.replace(/\/$/, "");

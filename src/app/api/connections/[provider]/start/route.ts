@@ -10,12 +10,12 @@ import { HttpError, withAuthErrors } from "@/lib/auth/http";
 import { requireRole } from "@/lib/auth/session";
 import { getToolClient, isToolConfigured } from "@/lib/s3/clients";
 import { hasCurrentConsent } from "@/lib/s3/connections";
-import { issueOAuthState, providerFrom, returnUrlFor } from "@/lib/s3/http";
+import { appUrl, issueOAuthState, providerFrom, returnUrlFor } from "@/lib/s3/http";
 
 export const GET = withAuthErrors(async (req: Request, ctx: RouteContext<"/api/connections/[provider]/start">) => {
   const provider = providerFrom((await ctx.params).provider);
   const session = await requireRole(["student"], `/api/connections/${provider}/start`);
-  const back = (error: string) => NextResponse.redirect(new URL(`/connections?error=${error}&tool=${provider}`, req.url), 303);
+  const back = (error: string) => NextResponse.redirect(appUrl(`/connections?error=${error}&tool=${provider}`), 303);
 
   if (!isToolConfigured(provider)) return back("not_configured");
   if (!(await hasCurrentConsent(session.userId, provider))) return back("consent_required");

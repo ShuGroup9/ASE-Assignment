@@ -71,7 +71,7 @@ export function TeamManager({ projects, candidates, csrfToken }: TeamManagerProp
 
       <h1 className="mb-2">Teams</h1>
       <p className="mb-4">
-        Put students and supervisors into teams. A student can be in one team; a supervisor can be in several and sees
+        Put students and supervisors into teams. A student can be in one team per project; a supervisor can be in several and sees
         the students of each. Students need a team before they can connect GitHub or Trello.
       </p>
 
@@ -149,7 +149,15 @@ function ProjectSection({
       ) : (
         <div className="d-flex flex-column gap-4">
           {project.teams.map((t) => (
-            <TeamCard key={t.id} team={t} candidates={candidates} pending={pending} run={run} send={send} />
+            <TeamCard
+              key={t.id}
+              team={t}
+              projectTeamIds={project.teams.map((x) => x.id)}
+              candidates={candidates}
+              pending={pending}
+              run={run}
+              send={send}
+            />
           ))}
         </div>
       )}
@@ -159,12 +167,15 @@ function ProjectSection({
 
 function TeamCard({
   team,
+  projectTeamIds,
   candidates,
   pending,
   run,
   send,
 }: {
   team: TeamAdminTeam;
+  /** Every team in this team's project: a student can only be in one of them. */
+  projectTeamIds: number[];
   candidates: TeamAdminCandidate[];
   pending: string | null;
   run: (key: string, action: () => ReturnType<Send>, success: (data: Record<string, unknown>) => Result, failure: string) => Promise<boolean>;
@@ -174,9 +185,9 @@ function TeamCard({
   const [selected, setSelected] = useState("");
   const busy = pending?.startsWith(`team:${team.id}:`) ?? false;
 
-  // Supervisors not in this team yet; students not in any team.
+  // Supervisors not in this team yet; students not in any team of this project.
   const supervisors = candidates.filter((c) => c.role === "supervisor" && !c.teamIds.includes(team.id));
-  const students = candidates.filter((c) => c.role === "student" && c.teamIds.length === 0);
+  const students = candidates.filter((c) => c.role === "student" && !c.teamIds.some((t) => projectTeamIds.includes(t)));
   const name = (userId: string) => candidates.find((c) => c.userId === userId)?.displayName ?? "That person";
 
   const add = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -288,7 +299,7 @@ function TeamCard({
                 </optgroup>
               ) : null}
               {students.length ? (
-                <optgroup label="Students without a team">
+                <optgroup label="Students without a team in this project">
                   {students.map((c) => (
                     <option key={c.userId} value={c.userId}>{c.displayName} ({c.email})</option>
                   ))}
