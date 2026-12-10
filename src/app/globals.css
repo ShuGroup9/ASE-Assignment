@@ -1,0 +1,122 @@
+
+/* Solid primary buttons: white on blue-500 is 3.56:1. Hover/active/disabled derive from --bs-theme-bg. */
+.btn-solid.theme-primary {
+  --bs-theme-bg: var(--bs-blue-600);
+}
+/* Footer links: blue-500 on the footer's bg-1 is 3.33:1. primary-fg is blue-600 in light, blue-400 in dark. */
+.site-footer {
+  --bs-link-color: var(--bs-primary-fg);
+  --bs-link-hover-color: var(--bs-primary-fg-emphasis);
+}
+
+/* Sign-in / reset-password column; matches the narrow form in the UI-S1 mockups. */
+.auth-panel {
+  max-width: 34rem;
+}
+/* Filter row for UI-S1-04 and UI-S1-05 */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+.filter-bar > .filter-grow {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.filter-bar > .filter-select {
+  flex: 0 1 13rem;
+}
+.filter-bar > .filter-date {
+  flex: 0 1 10rem;
+}
+@media (max-width: 768px) {
+  .filter-bar > *,
+  .filter-bar > .filter-select,
+  .filter-bar > .filter-date {
+    flex: 1 1 100%;
+  }
+}
+/* Card that acts as one large link (admin homepage) */
+.card-action:hover {
+  border-color: var(--bs-primary-base);
+  background-color: var(--bs-bg-1);
+}
+.card-action:has(a:focus-visible) {
+  outline: 2px solid var(--bs-primary-base);
+  outline-offset: 2px;
+}
+.card-action a:focus-visible {
+  outline: 0;
+}
+
+/* Collapsible card; the header is the whole card, so it loses its divider
+and takes the card's rounded corners. A chevron shows the state. */
+details.card > summary.card-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+details.card > summary.card-header::-webkit-details-marker {
+  display: none;
+}
+details.card > summary.card-header::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+details.card[open] > summary.card-header::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+details.card:not([open]) > summary.card-header {
+  border-bottom: 0;
+  border-radius: var(--bs-card-inner-border-radius);
+}
+details.card > summary.card-header:focus-visible {
+  outline: 2px solid var(--bs-primary-base);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  details.card > summary.card-header::after {
+    transition: none;
+  }
+}
+
+.card-table {
+  margin-bottom: 0;
+}
+.card-table :is(th, td):first-child {
+  padding-inline-start: var(--bs-card-cap-padding-x);
+}
+.card-table :is(th, td):last-child {
+  padding-inline-end: var(--bs-card-cap-padding-x);
+}
+.card-table > tbody > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+@media(max-width:575px){
+    .activity-button{
+        width:200px;
+        max-width:100%;
+    }
+}
+
+/* Keep the site footer at the bottom of short pages. */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+#main-content {
+  flex: 1 0 auto;
+}

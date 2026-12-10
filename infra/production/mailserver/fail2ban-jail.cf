@@ -1,0 +1,8 @@
+# fail2ban settings. Never ban the Docker network, or webmail would lock everyone out.
+[DEFAULT]
+ignoreip = 127.0.0.1/8 172.30.0.0/24
+
+# Ban for a week after 4 failures in an hour.
+bantime = 1w
+findtime = 1h
+maxretry = 4

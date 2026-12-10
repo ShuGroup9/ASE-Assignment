@@ -1,0 +1,3 @@
+# ZAP baseline rule levels: <rule id><TAB><level><TAB><note>. Tabs are required.
+10049	IGNORE	(Non-Storable Content: pages are deliberately no-store)
+10111	IGNORE	(Authentication Request Identified: only reports that a sign-in form exists)

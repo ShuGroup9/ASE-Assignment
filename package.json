@@ -1,0 +1,82 @@
+{
+  "name": "ase-assignment",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Advanced Software Engineering group project",
+  "author": "Luke Darton, Jake Andrews, Kuba Gorski, Samuel Fearnley",
+  "license": "ISC",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.18.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:component": "vitest run --project component",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "infra:reset": "docker compose -f infra/docker-compose.yml down -v && pnpm infra:up",
+    "db:generate": "tsx db/generate.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env.local db/migrate.ts",
+    "db:seed:demo": "tsx --env-file-if-exists=.env.local db/seed-demo.ts",
+    "db:seed:engagement": "tsx --env-file-if-exists=.env.local db/seed-engagement.ts",
+    "auth:purge": "tsx --conditions=react-server --import ./scripts/react-server-preload.mjs --env-file-if-exists=.env.local scripts/purge-expired.ts",
+    "auth:create-admin": "tsx --conditions=react-server --import ./scripts/react-server-preload.mjs --env-file-if-exists=.env.local scripts/create-admin.ts",
+    "s3:sync": "tsx --conditions=react-server --import ./scripts/react-server-preload.mjs --env-file-if-exists=.env.local scripts/s3-sync.ts"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "bootstrap": "6.0.0-alpha.2",
+    "drizzle-orm": "^0.45.4",
+    "markdown-to-jsx": "^9.11.0",
+    "next": "^16.4.6",
+    "nodemailer": "^10.6.2",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@playwright/test": "^1.65.1",
+    "@testcontainers/postgresql": "^12.2.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.4.6",
+    "jsdom": "^31.0.1",
+    "testcontainers": "^12.2.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "keywords": []
+}

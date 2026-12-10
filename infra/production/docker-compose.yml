@@ -1,0 +1,244 @@
+# Live demo stack for a Debian 13 server.
+#
+#   cd infra/production
+#   ./scripts/generate-secrets.sh     # creates .env; then set the domain names
+#   docker compose up -d --build
+#
+# Only ports 80, 443 (nginx) and 25 (mail) are public.
+name: ase-demo
+
+x-app-image: &app-image
+  image: ase-assignment:latest
+  build:
+    context: ../..
+    dockerfile: Dockerfile
+
+# Shared app settings.
+x-app-env: &app-env
+  DEPLOY_ENV: staging
+  S2_DEMO_MODE: "false"
+  APP_BASE_URL: https://${APP_DOMAIN:?set APP_DOMAIN in .env}
+  TOKEN_VAULT_KEY: ${TOKEN_VAULT_KEY:?run scripts/generate-secrets.sh}
+  AUTH_DATABASE_URL: postgres://auth_app:${AUTH_APP_PASSWORD:?}@postgres:5432/auth_db
+  SESSION_DATABASE_URL: postgres://session_app:${SESSION_APP_PASSWORD:?}@postgres:5432/session_db
+  ENGAGEMENT_DATABASE_URL: postgres://engagement_app:${ENGAGEMENT_APP_PASSWORD:?}@postgres:5432/engagement_db
+  # The app sends mail as no-reply@MAIL_DOMAIN via the mail server.
+  SMTP_HOST: ${MAIL_HOSTNAME:?set MAIL_HOSTNAME in .env}
+  SMTP_PORT: "587"
+  SMTP_SECURE: "false"
+  SMTP_USER: no-reply@${MAIL_DOMAIN:?set MAIL_DOMAIN in .env}
+  SMTP_PASS: ${NOREPLY_MAIL_PASSWORD:?run scripts/generate-secrets.sh}
+  MAIL_FROM: EngageTrack 2.0 <no-reply@${MAIL_DOMAIN}>
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+  TRELLO_API_KEY: ${TRELLO_API_KEY:-}
+  NEXT_TELEMETRY_DISABLED: "1"
+
+services:
+  postgres:
+    image: postgres:19.0-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/generate-secrets.sh}
+      # Only read when the data volume is first created.
+      AUTH_OWNER_PASSWORD: ${AUTH_OWNER_PASSWORD:?}
+      AUTH_APP_PASSWORD: ${AUTH_APP_PASSWORD:?}
+      SESSION_OWNER_PASSWORD: ${SESSION_OWNER_PASSWORD:?}
+      SESSION_APP_PASSWORD: ${SESSION_APP_PASSWORD:?}
+      ENGAGEMENT_OWNER_PASSWORD: ${ENGAGEMENT_OWNER_PASSWORD:?}
+      ENGAGEMENT_APP_PASSWORD: ${ENGAGEMENT_APP_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  migrate:
+    <<: *app-image
+    command: ["pnpm", "db:migrate"]
+    restart: "no"
+    environment:
+      AUTH_MIGRATE_URL: postgres://auth_owner:${AUTH_OWNER_PASSWORD:?}@postgres:5432/auth_db
+      SESSION_MIGRATE_URL: postgres://session_owner:${SESSION_OWNER_PASSWORD:?}@postgres:5432/session_db
+      ENGAGEMENT_MIGRATE_URL: postgres://engagement_owner:${ENGAGEMENT_OWNER_PASSWORD:?}@postgres:5432/engagement_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+
+  app:
+    <<: *app-image
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *app-env
+      # How often GitHub/Trello sync runs.
+      S3_SYNC_INTERVAL_MINUTES: ${S3_SYNC_INTERVAL_MINUTES:-60}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal]
+
+  purge:
+    <<: *app-image
+    restart: unless-stopped
+    init: true
+    command: ["sh", "-c", "while true; do pnpm --silent auth:purge || echo '[purge] failed, retrying in an hour'; sleep 3600; done"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal]
+
+  nginx:
+    image: nginx:1.31-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?}
+      WEBMAIL_DOMAIN: ${WEBMAIL_DOMAIN:?set WEBMAIL_DOMAIN in .env}
+      MAIL_HOSTNAME: ${MAIL_HOSTNAME:?}
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/40-certs.sh:/docker-entrypoint.d/40-certs.sh:ro
+      - ./nginx/50-reload-loop.sh:/docker-entrypoint.d/50-reload-loop.sh:ro
+      - ./secrets/nginx:/etc/nginx/secrets:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    depends_on:
+      certs-bootstrap:
+        condition: service_completed_successfully
+      app:
+        condition: service_started
+      roundcube:
+        condition: service_started
+    networks: [internal]
+
+  # Temporary self-signed certificate so services can start before Let's Encrypt (scripts/init-certs.sh).
+  certs-bootstrap:
+    image: certbot/certbot:v5.11.0
+    restart: "no"
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        set -e;
+        d=/etc/letsencrypt/selfsigned;
+        [ -f "$$d/fullchain.pem" ] || {
+        mkdir -p "$$d";
+        openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=$$MAIL_HOSTNAME"
+        -addext "subjectAltName=DNS:$$MAIL_HOSTNAME,DNS:$$APP_DOMAIN,DNS:$$WEBMAIL_DOMAIN"
+        -keyout "$$d/privkey.pem" -out "$$d/fullchain.pem" 2>/dev/null;
+        echo "temporary self-signed certificate created"; }
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?}
+      WEBMAIL_DOMAIN: ${WEBMAIL_DOMAIN:?}
+      MAIL_HOSTNAME: ${MAIL_HOSTNAME:?}
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+
+  certbot:
+    image: certbot/certbot:v5.11.0
+    restart: unless-stopped
+    # Renews certificates. First one: scripts/init-certs.sh.
+    entrypoint: ["sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:17
+    restart: unless-stopped
+    hostname: ${MAIL_HOSTNAME:?}
+    # Only incoming SMTP is public; uncomment 465/993 for desktop/phone mail apps.
+    ports:
+      - "25:25"
+      # - "465:465"
+      # - "993:993"
+    environment:
+      # Use the Let's Encrypt certificate.
+      SSL_TYPE: letsencrypt
+      TLS_LEVEL: modern
+      # rspamd handles spam and DKIM; older services off.
+      ENABLE_RSPAMD: "1"
+      ENABLE_OPENDKIM: "0"
+      ENABLE_OPENDMARC: "0"
+      ENABLE_POLICYD_SPF: "0"
+      ENABLE_AMAVIS: "0"
+      ENABLE_SPAMASSASSIN: "0"
+      # ClamAV off (needs ~1 GB RAM).
+      ENABLE_CLAMAV: "0"
+      # Ban IPs with repeated failed logins.
+      ENABLE_FAIL2BAN: "1"
+      ENABLE_POP3: "0"
+      ENABLE_MANAGESIEVE: "0"
+      # Users can only send as their own address.
+      SPOOF_PROTECTION: "1"
+      # The app and webmail must log in to send.
+      PERMIT_DOCKER: none
+      POSTMASTER_ADDRESS: postmaster@${MAIL_DOMAIN:?}
+      ENABLE_UPDATE_CHECK: "0"
+      LOG_LEVEL: info
+    cap_add: [NET_ADMIN]
+    volumes:
+      - mail-data:/var/mail
+      - mail-state:/var/mail-state
+      - mail-logs:/var/log/mail
+      - mail-config:/tmp/docker-mailserver
+      - ./mailserver/fail2ban-jail.cf:/tmp/docker-mailserver/fail2ban-jail.cf:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - /etc/localtime:/etc/localtime:ro
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD-SHELL", "ss --listening --tcp | grep -q ':smtp' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      internal:
+        # Matches the TLS certificate name.
+        aliases: ["${MAIL_HOSTNAME}"]
+
+  roundcube:
+    image: roundcube/roundcubemail:1.7.x-apache
+    restart: unless-stopped
+    environment:
+      ROUNDCUBEMAIL_DEFAULT_HOST: ssl://${MAIL_HOSTNAME:?}
+      ROUNDCUBEMAIL_DEFAULT_PORT: "993"
+      ROUNDCUBEMAIL_SMTP_SERVER: tls://${MAIL_HOSTNAME:?}
+      ROUNDCUBEMAIL_SMTP_PORT: "587"
+      ROUNDCUBEMAIL_USERNAME_DOMAIN: ${MAIL_DOMAIN:?}
+      ROUNDCUBEMAIL_DB_TYPE: sqlite
+      ROUNDCUBEMAIL_DES_KEY: ${ROUNDCUBE_DES_KEY:?run scripts/generate-secrets.sh}
+      ROUNDCUBEMAIL_PLUGINS: archive,zipdownload,markasjunk
+      ROUNDCUBEMAIL_SKIN: elastic
+      ROUNDCUBEMAIL_UPLOAD_MAX_FILESIZE: 20M
+    volumes:
+      - roundcube-db:/var/roundcube/db
+      - ./roundcube/config:/var/roundcube/config:ro
+    depends_on:
+      mailserver:
+        condition: service_started
+    networks: [internal]
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  pgdata:
+  letsencrypt:
+  certbot-www:
+  mail-data:
+  mail-state:
+  mail-logs:
+  mail-config:
+  roundcube-db:
