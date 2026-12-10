@@ -16,7 +16,7 @@ import { HttpError } from "@/lib/auth/http";
 import { tokenVault } from "@/lib/auth/token-vault";
 import { getToolClient, isToolConfigured } from "./clients";
 import { NOTICE_VERSION, TOOL_NOTICES } from "./providers";
-import { getStudentTeam } from "./teams";
+import { getStudentTeams } from "./teams";
 import type { TokenSet } from "./types";
 
 export interface Actor {
@@ -54,13 +54,16 @@ export async function recordConsent(actor: Actor, provider: ToolProvider, now = 
 
 const noTeamError = () => new HttpError(409, "no_team", "You need to be in a team before connecting a tool.");
 
-/** Store the token and (re)create the connection. The student picks the repository/board next. */
+/**
+ * Store the token and (re)create the connection. The student picks the team and repository/board next;
+ * until then the connection points at the team it was linked to before, or the student's first team.
+ */
 export async function completeConnection(actor: Actor, provider: ToolProvider, tokens: TokenSet, now = new Date()) {
   if (!(await hasCurrentConsent(actor.userId, provider))) {
     throw new HttpError(403, "consent_required", "Please read and accept what this tool collects first.");
   }
-  const studentTeam = await getStudentTeam(actor.userId);
-  if (!studentTeam) throw noTeamError();
+  const teams = await getStudentTeams(actor.userId);
+  if (teams.length === 0) throw noTeamError();
 
   const account = await getToolClient(provider).getAccount(tokens.accessToken);
   // Encrypted by the S1 token vault (src/lib/auth/token-vault.ts); only ciphertext reaches auth_db.
@@ -72,12 +75,13 @@ export async function completeConnection(actor: Actor, provider: ToolProvider, t
     .where(and(eq(toolConnection.userId, actor.userId), eq(toolConnection.provider, provider)));
   // Same account as before: keep the linked repository/board. A different account starts over.
   const keepResource = existing?.externalAccountId === account.id;
+  const keepTeam = keepResource && teams.some((t) => t.teamId === existing.teamId);
   const values = {
-    teamId: studentTeam.teamId,
+    teamId: keepTeam ? existing.teamId : teams[0].teamId,
     externalAccountId: account.id,
     externalAccountName: account.name,
-    resourceId: keepResource ? existing.resourceId : null,
-    resourceName: keepResource ? existing.resourceName : null,
+    resourceId: keepTeam ? existing.resourceId : null,
+    resourceName: keepTeam ? existing.resourceName : null,
     status: "connected" as const,
     connectedAt: now,
     disconnectedAt: null,
@@ -118,19 +122,34 @@ export async function listResources(userId: string, provider: ToolProvider) {
   return getToolClient(provider).listResources(token);
 }
 
-/** Link the team repository/board. Only one the student's own account can see is accepted. */
-export async function linkResource(actor: Actor, provider: ToolProvider, resourceId: string): Promise<ToolConnectionRow> {
+/**
+ * Link the repository/board to one of the student's teams (the connection's current team if none is given).
+ * Only a team the student is in, and a repository/board their own account can see, is accepted.
+ */
+export async function linkResource(actor: Actor, provider: ToolProvider, resourceId: string, teamId?: number): Promise<ToolConnectionRow> {
   const { connection, token } = await requireLive(actor.userId, provider);
+  const teams = await getStudentTeams(actor.userId);
+  const targetTeamId = teamId ?? connection.teamId;
+  if (!teams.some((t) => t.teamId === targetTeamId)) {
+    throw teams.length === 0 ? noTeamError() : new HttpError(400, "unknown_team", "You're not in that team.");
+  }
   const resource = (await getToolClient(provider).listResources(token)).find((r) => r.id === resourceId);
   if (!resource) throw new HttpError(400, "unknown_resource", `That ${TOOL_NOTICES[provider].resourceNoun} isn't available to your account.`);
 
   const [updated] = await db("engagement")
     .update(toolConnection)
-    .set({ resourceId: resource.id, resourceName: resource.name, lastSyncedAt: null, lastSyncStatus: null, lastSyncError: null })
+    .set({
+      teamId: targetTeamId,
+      resourceId: resource.id,
+      resourceName: resource.name,
+      lastSyncedAt: null,
+      lastSyncStatus: null,
+      lastSyncError: null,
+    })
     .where(eq(toolConnection.id, connection.id))
     .returning();
   await record(
-    { action: "TOOL_LINK", targetType: "tool", targetId: `${provider}:${resource.id}`.slice(0, 200), outcome: "success", source: "S3" },
+    { action: "TOOL_LINK", targetType: "tool", targetId: `${provider}:team-${targetTeamId}:${resource.id}`.slice(0, 200), outcome: "success", source: "S3" },
     actor,
   );
   return updated;

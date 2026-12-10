@@ -1,6 +1,6 @@
 /**
  * @file src/lib/s3/teams.ts
- * @description Team lookups S3 needs: the student's team, and whether a supervisor may see a student.
+ * @description Team lookups S3 needs: the student's teams, and whether a supervisor may see a student.
  * @owner Samuel Fearnley (@botboy17)
  * @slice Slice3
  */
@@ -18,17 +18,15 @@ export interface StudentTeam {
   projectName: string;
 }
 
-/** The student's team (the first, if they are somehow in several); null if they have none yet. */
-export async function getStudentTeam(userId: string): Promise<StudentTeam | null> {
-  const [row] = await db("engagement")
+/** Every team the student is in, oldest first; empty if they have none yet. */
+export async function getStudentTeams(userId: string): Promise<StudentTeam[]> {
+  return db("engagement")
     .select({ teamId: team.id, teamName: team.name, projectId: project.id, projectName: project.name })
     .from(teamMember)
     .innerJoin(team, eq(teamMember.teamId, team.id))
     .innerJoin(project, eq(team.projectId, project.id))
     .where(eq(teamMember.userId, userId))
-    .orderBy(team.id)
-    .limit(1);
-  return row ?? null;
+    .orderBy(team.id);
 }
 
 /** Admins see everyone; a supervisor sees students in a team they belong to; students only themselves. */

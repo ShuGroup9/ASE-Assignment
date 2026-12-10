@@ -1,6 +1,6 @@
 /**
  * @file src/app/(app)/connections/page.tsx
- * @description /connections (students); what each tool collects, connect, linked repository/board,
+ * @description /connections (students); what each tool collects, connect, linked team and repository/board,
  *              last synchronised status, sync history and disconnect.
  * @owner Samuel Fearnley (@botboy17)
  * @slice Slice3
@@ -11,7 +11,7 @@ import ToolConnections, { type ToolView } from "@/components/s3/ToolConnections"
 import { requirePageSession } from "@/lib/auth/session";
 import { getToolOverview } from "@/lib/s3/connections";
 import { isToolProvider } from "@/lib/s3/providers";
-import { getStudentTeam } from "@/lib/s3/teams";
+import { getStudentTeams } from "@/lib/s3/teams";
 
 export const metadata: Metadata = { title: "Connected tools" };
 
@@ -20,7 +20,8 @@ const first = (value: string | string[] | undefined) => (typeof value === "strin
 export default async function ConnectionsPage({ searchParams }: PageProps<"/connections">) {
   const { userId, csrfToken } = await requirePageSession();
   const params = await searchParams;
-  const [overview, team] = await Promise.all([getToolOverview(userId), getStudentTeam(userId)]);
+  const [overview, studentTeams] = await Promise.all([getToolOverview(userId), getStudentTeams(userId)]);
+  const teams = studentTeams.map((t) => ({ id: t.teamId, name: t.teamName, projectName: t.projectName }));
 
   const tools: ToolView[] = overview.map((t) => ({
     provider: t.provider,
@@ -29,6 +30,8 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/conn
     connection: t.connection && {
       status: t.connection.status,
       accountName: t.connection.externalAccountName,
+      teamId: t.connection.teamId,
+      teamName: teams.find((team) => team.id === t.connection?.teamId)?.name ?? null,
       resourceName: t.connection.resourceName,
       connectedAt: t.connection.connectedAt.toISOString(),
       lastSyncedAt: t.connection.lastSyncedAt?.toISOString() ?? null,
@@ -54,5 +57,5 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/conn
     error: error?.slice(0, 50),
   };
 
-  return <ToolConnections tools={tools} csrfToken={csrfToken} teamName={team?.teamName ?? null} flash={flash} />;
+  return <ToolConnections tools={tools} csrfToken={csrfToken} teams={teams} flash={flash} />;
 }
