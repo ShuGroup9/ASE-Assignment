@@ -26,7 +26,7 @@ services:
     ports: ["1025:1025", "8025:8025"]
 
   nginx-certs:
-    image: alpine/openssl:3.5.9
+    image: alpine/openssl:3.5.10
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
